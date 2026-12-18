@@ -265,3 +265,34 @@ export async function autoLinkConversation(
     await publishWhatsAppConversationUpdated(tx, conversationId, null, signal);
   });
 }
+
+export async function adoptWhatsAppName(
+  db: DbOrTx,
+  conversationId: string,
+  name: string,
+  signal: AbortSignal,
+): Promise<void> {
+  const clean = name.trim();
+  if (clean === "") return;
+  const rows = await db.execute(sql`SELECT person_id, deal_id, contact_phone
+    FROM whatsapp_conversations WHERE id = ${conversationId}::uuid`);
+  signal.throwIfAborted();
+  const row = rows.rows[0] as
+    | { person_id: string | null; deal_id: string | null; contact_phone: string | null }
+    | undefined;
+  if (row === undefined || row.contact_phone === null) return;
+  const placeholder = formatPhoneE164(row.contact_phone);
+  if (row.person_id !== null) {
+    const split = splitName(clean);
+    await db.execute(sql`UPDATE persons SET name = ${clean}, first_name = ${split.firstName},
+        last_name = ${split.lastName}, updated_at = now()
+      WHERE id = ${row.person_id}::uuid AND deleted_at IS NULL AND name = ${placeholder}`);
+    signal.throwIfAborted();
+  }
+  if (row.deal_id !== null) {
+    await db.execute(sql`UPDATE deals SET title = ${dealTitleFor(clean, row.contact_phone)},
+        updated_at = now()
+      WHERE id = ${row.deal_id}::uuid AND title = ${dealTitleFor(null, row.contact_phone)}`);
+    signal.throwIfAborted();
+  }
+}

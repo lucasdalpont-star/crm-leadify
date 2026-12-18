@@ -6,6 +6,7 @@ import {
 } from "@/constants/whatsapp";
 import type { Db } from "@/db/client";
 import { publishWhatsAppAccountUpdated, publishWhatsAppConversationUpdated } from "./events";
+import { adoptWhatsAppName } from "./linking";
 import type { MediaJob } from "./media";
 import { phoneFromJid } from "./phone";
 import { forgetQr } from "./qrCache";
@@ -39,7 +40,7 @@ async function upsertConversation(
       ${message.pushName})
     ON CONFLICT (account_id, remote_jid) DO UPDATE SET
       contact_phone = COALESCE(whatsapp_conversations.contact_phone, EXCLUDED.contact_phone),
-      contact_name = COALESCE(whatsapp_conversations.contact_name, EXCLUDED.contact_name)
+      contact_name = COALESCE(EXCLUDED.contact_name, whatsapp_conversations.contact_name)
     RETURNING id, person_id`);
   signal.throwIfAborted();
   const row = rows.rows[0] as { id: string; person_id: string | null };
@@ -101,6 +102,8 @@ export async function ingestMessages(
     const conversation = await upsertConversation(db, account, message, signal);
     const messageId = await insertMessage(db, conversation.id, message, signal);
     if (messageId === null) continue;
+    if (message.pushName !== null && !message.fromMe && !message.isGroup)
+      await adoptWhatsAppName(db, conversation.id, message.pushName, signal);
     if (message.type !== "reaction") await touchConversation(db, conversation.id, message, signal);
     await publishWhatsAppConversationUpdated(db, conversation.id, null, signal);
     if (message.hasMedia)
