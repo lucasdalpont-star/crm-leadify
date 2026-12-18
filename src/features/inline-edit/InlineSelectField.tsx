@@ -16,7 +16,7 @@ interface InlineSelectFieldProps {
   renderValue?: (value: string) => React.ReactNode;
 }
 
-const DEFAULT_PLACEHOLDER = "+ Add";
+const DEFAULT_PLACEHOLDER = "+ Adicionar";
 
 export function InlineSelectField({
   label,

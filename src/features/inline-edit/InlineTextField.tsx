@@ -13,7 +13,7 @@ interface InlineTextFieldProps {
   placeholder?: string;
 }
 
-const DEFAULT_PLACEHOLDER = "+ Add";
+const DEFAULT_PLACEHOLDER = "+ Adicionar";
 
 export function InlineTextField({
   label,
