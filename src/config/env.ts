@@ -14,6 +14,7 @@ const SECRET_FILE_VARS = [
   "INTERCOM_ACCESS_TOKEN",
   "BREVO_API_KEY",
   "X_CLIENT_SECRET",
+  "EVOLUTION_API_KEY",
 ] as const;
 
 function resolveFileVars(raw: NodeJS.ProcessEnv): Record<string, string | undefined> {
@@ -116,6 +117,16 @@ const base = z.object({
   BREVO_API_KEY: z.string().default(""),
   X_CLIENT_ID: z.string().default(""),
   X_CLIENT_SECRET: z.string().default(""),
+  EVOLUTION_API_URL: optionalUrl.transform((v) => v?.replace(TRAILING_SLASHES, "")),
+  EVOLUTION_API_KEY: z.string().default(""),
+  WHATSAPP_INSTANCE_PREFIX: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .regex(/^[a-z0-9]{2,24}$/, "must be 2 to 24 lowercase letters or digits")
+      .default("leadify"),
+  ),
+  WHATSAPP_WEBHOOK_BASE_URL: optionalUrl.transform((v) => v?.replace(TRAILING_SLASHES, "")),
 });
 
 type BaseEnv = z.infer<typeof base>;

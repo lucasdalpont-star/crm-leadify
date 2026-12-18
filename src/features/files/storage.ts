@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
@@ -45,6 +46,20 @@ export interface StorageClient {
   ): Promise<Result<void, AppError>>;
   deleteObject(key: string, signal: AbortSignal): Promise<Result<void, AppError>>;
   getObjectBytes(key: string, signal: AbortSignal): Promise<Result<Buffer, AppError>>;
+}
+
+export interface MediaStorageClient extends StorageClient {
+  putObject(
+    key: string,
+    body: Buffer,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>>;
+  presignGetInline(
+    key: string,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<string, AppError>>;
 }
 
 const REGION_DISCOVERY_TIMEOUT_MS = 10_000;
@@ -96,7 +111,7 @@ function storageErr(
   });
 }
 
-class S3StorageClient implements StorageClient {
+class S3StorageClient implements MediaStorageClient {
   private readonly server: S3Client;
   private readonly browser: S3Client;
 
@@ -206,6 +221,55 @@ class S3StorageClient implements StorageClient {
     }
   }
 
+  async putObject(
+    key: string,
+    body: Buffer,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>> {
+    signal.throwIfAborted();
+    try {
+      await this.server.send(
+        new PutObjectCommand({
+          Bucket: env.S3_BUCKET,
+          Key: key,
+          Body: body,
+          ContentType: contentType,
+          ContentLength: body.length,
+        }),
+        { abortSignal: signal },
+      );
+      signal.throwIfAborted();
+      return ok(undefined);
+    } catch (cause) {
+      return err(storageErr(cause, "put object failed", { key }));
+    }
+  }
+
+  async presignGetInline(
+    key: string,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<string, AppError>> {
+    signal.throwIfAborted();
+    try {
+      const url = await getSignedUrl(
+        this.browser,
+        new GetObjectCommand({
+          Bucket: env.S3_BUCKET,
+          Key: key,
+          ResponseContentType: contentType,
+          ResponseContentDisposition: "inline",
+        }),
+        { expiresIn: PRESIGN_TTL_SECONDS },
+      );
+      signal.throwIfAborted();
+      return ok(url);
+    } catch (cause) {
+      return err(storageErr(cause, "presign inline get failed", { key }));
+    }
+  }
+
   async getObjectBytes(key: string, signal: AbortSignal): Promise<Result<Buffer, AppError>> {
     signal.throwIfAborted();
     try {
@@ -226,5 +290,9 @@ class S3StorageClient implements StorageClient {
 }
 
 export function makeStorageClient(): StorageClient {
+  return makeMediaStorageClient();
+}
+
+export function makeMediaStorageClient(): MediaStorageClient {
   return new S3StorageClient(buildS3Client(env.S3_SERVER_ENDPOINT), buildS3Client(env.S3_ENDPOINT));
 }

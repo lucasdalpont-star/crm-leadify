@@ -7,6 +7,7 @@ export const RATE_LIMITS = {
   authStart: { limit: 20, windowMs: MINUTE },
   health: { limit: 60, windowMs: MINUTE },
   emailTracking: { limit: 240, windowMs: MINUTE },
+  whatsappSend: { limit: 120, windowMs: MINUTE },
 } as const;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

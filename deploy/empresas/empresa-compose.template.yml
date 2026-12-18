@@ -1,0 +1,120 @@
+# Modelo do stack de UMA empresa. Os marcadores __SLUG__, __DOMINIO__ e __S3_HOST__ são
+# trocados pelo script nova-empresa.sh (via sed). Não edite o compose.yml gerado à mão:
+# ele é regerado a cada atualização.
+#
+# Todos os serviços entram na rede externa warpdrive_default (para alcançar o postgres e o
+# garage compartilhados). Por isso cada serviço tem nome único (crm-<slug>-...): o nome do
+# serviço vira apelido de rede, e nomes como "app" ou "ws" colidiriam com o CRM Leadify.
+
+x-crm: &crm
+  image: crm-leadify:latest
+  pull_policy: never
+  env_file: .env
+  restart: unless-stopped
+  networks:
+    - warpdrive_default
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+networks:
+  warpdrive_default:
+    external: true
+
+services:
+  crm-__SLUG__-migrate:
+    <<: *crm
+    container_name: crm-__SLUG__-migrate
+    restart: "no"
+    command: ["node", "dist/migrate.mjs"]
+    mem_limit: 512m
+
+  crm-__SLUG__-app:
+    <<: *crm
+    container_name: crm-__SLUG__-app
+    command: ["node_modules/.bin/next", "start"]
+    mem_limit: 512m
+    networks:
+      warpdrive_default:
+        aliases:
+          - crm-__SLUG__-app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      crm-__SLUG__-migrate:
+        condition: service_completed_successfully
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=warpdrive_default"
+      - "traefik.http.routers.crm-__SLUG__-app.rule=Host(`__DOMINIO__`)"
+      - "traefik.http.routers.crm-__SLUG__-app.entrypoints=websecure"
+      - "traefik.http.routers.crm-__SLUG__-app.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.crm-__SLUG__-app.service=crm-__SLUG__-app"
+      - "traefik.http.services.crm-__SLUG__-app.loadbalancer.server.port=3000"
+
+  crm-__SLUG__-ws:
+    <<: *crm
+    container_name: crm-__SLUG__-ws
+    command: ["node", "dist/ws.mjs"]
+    mem_limit: 192m
+    healthcheck:
+      test:
+        - "CMD"
+        - "node"
+        - "-e"
+        - "require('node:net').connect(8080,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      crm-__SLUG__-migrate:
+        condition: service_completed_successfully
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=warpdrive_default"
+      - "traefik.http.routers.crm-__SLUG__-ws.rule=Host(`__DOMINIO__`) && PathPrefix(`/_ws`)"
+      - "traefik.http.routers.crm-__SLUG__-ws.priority=100"
+      - "traefik.http.routers.crm-__SLUG__-ws.entrypoints=websecure"
+      - "traefik.http.routers.crm-__SLUG__-ws.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.crm-__SLUG__-ws.service=crm-__SLUG__-ws"
+      - "traefik.http.services.crm-__SLUG__-ws.loadbalancer.server.port=8080"
+
+  crm-__SLUG__-worker:
+    <<: *crm
+    container_name: crm-__SLUG__-worker
+    command: ["node", "dist/worker.mjs"]
+    mem_limit: 256m
+    depends_on:
+      crm-__SLUG__-migrate:
+        condition: service_completed_successfully
+
+  # Proxy mínimo (nginx) que expõe o Garage em https://s3-<slug>... para os uploads do navegador.
+  crm-__SLUG__-s3:
+    image: nginx:1.27-alpine
+    container_name: crm-__SLUG__-s3
+    restart: unless-stopped
+    mem_limit: 32m
+    networks:
+      - warpdrive_default
+    volumes:
+      - ./s3proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=warpdrive_default"
+      - "traefik.http.routers.crm-__SLUG__-s3.rule=Host(`__S3_HOST__`)"
+      - "traefik.http.routers.crm-__SLUG__-s3.entrypoints=websecure"
+      - "traefik.http.routers.crm-__SLUG__-s3.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.crm-__SLUG__-s3.service=crm-__SLUG__-s3"
+      - "traefik.http.services.crm-__SLUG__-s3.loadbalancer.server.port=80"

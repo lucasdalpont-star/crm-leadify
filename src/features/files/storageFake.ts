@@ -1,6 +1,6 @@
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
-import type { ObjectMetadata, PresignedPost, StorageClient } from "./storage";
+import type { MediaStorageClient, ObjectMetadata, PresignedPost } from "./storage";
 
 export interface RecordedCall {
   method:
@@ -9,7 +9,9 @@ export interface RecordedCall {
     | "presignGet"
     | "deleteObject"
     | "copyObject"
-    | "getObjectBytes";
+    | "getObjectBytes"
+    | "putObject"
+    | "presignGetInline";
   args: Record<string, unknown>;
 }
 
@@ -19,7 +21,7 @@ export interface FakeObject {
   etag?: string;
 }
 
-export class FakeStorageClient implements StorageClient {
+export class FakeStorageClient implements MediaStorageClient {
   readonly calls: RecordedCall[] = [];
   readonly metadata = new Map<string, ObjectMetadata>();
   readonly objectsByKey = new Map<string, FakeObject>();
@@ -128,5 +130,28 @@ export class FakeStorageClient implements StorageClient {
       );
     }
     return Promise.resolve(ok(bytes));
+  }
+
+  putObject(
+    key: string,
+    body: Buffer,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>> {
+    signal.throwIfAborted();
+    this.calls.push({ method: "putObject", args: { key, size: body.length, contentType } });
+    this.objectBytes.set(key, body);
+    this.objectsByKey.set(key, { size: body.length, contentType });
+    return Promise.resolve(ok(undefined));
+  }
+
+  presignGetInline(
+    key: string,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<string, AppError>> {
+    signal.throwIfAborted();
+    this.calls.push({ method: "presignGetInline", args: { key, contentType } });
+    return Promise.resolve(ok(`https://fake-storage.local/${key}?inline=1`));
   }
 }

@@ -25,6 +25,10 @@ export function checkRateLimit(name: RateLimitName, headers: Headers): RateLimit
   return limiterFor(name).check(clientKeyFromHeaders(headers), Date.now());
 }
 
+export function checkRateLimitForKey(name: RateLimitName, key: string): RateLimitResult {
+  return limiterFor(name).check(key, Date.now());
+}
+
 export function tooManyRequestsResponse(result: RateLimitResult): Response {
   return new Response("Too many requests", {
     status: 429,

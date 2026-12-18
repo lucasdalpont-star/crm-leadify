@@ -32,4 +32,5 @@ plans/
 todo.md
 DESIGN.md
 oss/
-deploy/
+deploy/*
+!deploy/empresas/
