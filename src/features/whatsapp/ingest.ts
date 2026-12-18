@@ -111,6 +111,27 @@ function mediaJobFor(
   };
 }
 
+async function ingestOne(
+  db: Db,
+  account: IngestAccount,
+  message: ParsedMessage,
+  result: IngestResult,
+  signal: AbortSignal,
+): Promise<void> {
+  const conversation = await upsertConversation(db, account, message, signal);
+  const messageId = await insertMessage(db, conversation.id, message, signal);
+  if (messageId === null) return;
+  if (message.pushName !== null && !message.fromMe)
+    await adoptWhatsAppName(db, conversation.id, message.pushName, signal);
+  if (message.type !== "reaction") await touchConversation(db, conversation.id, message, signal);
+  await publishWhatsAppConversationUpdated(db, conversation.id, null, signal);
+  if (message.hasMedia)
+    result.mediaJobs.push(mediaJobFor(account, conversation.id, messageId, message));
+  const needsLink = conversation.personId === null && message.contactPhone !== null;
+  if (needsLink && !result.conversationsToLink.includes(conversation.id))
+    result.conversationsToLink.push(conversation.id);
+}
+
 export async function ingestMessages(
   db: Db,
   account: IngestAccount,
@@ -119,19 +140,7 @@ export async function ingestMessages(
 ): Promise<IngestResult> {
   const result: IngestResult = { mediaJobs: [], conversationsToLink: [] };
   for (const message of messages) {
-    if (message.isGroup) continue;
-    const conversation = await upsertConversation(db, account, message, signal);
-    const messageId = await insertMessage(db, conversation.id, message, signal);
-    if (messageId === null) continue;
-    if (message.pushName !== null && !message.fromMe)
-      await adoptWhatsAppName(db, conversation.id, message.pushName, signal);
-    if (message.type !== "reaction") await touchConversation(db, conversation.id, message, signal);
-    await publishWhatsAppConversationUpdated(db, conversation.id, null, signal);
-    if (message.hasMedia)
-      result.mediaJobs.push(mediaJobFor(account, conversation.id, messageId, message));
-    const needsLink = conversation.personId === null && message.contactPhone !== null;
-    if (needsLink && !result.conversationsToLink.includes(conversation.id))
-      result.conversationsToLink.push(conversation.id);
+    if (!message.isGroup) await ingestOne(db, account, message, result, signal);
   }
   return result;
 }
