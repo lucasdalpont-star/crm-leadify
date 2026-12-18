@@ -107,6 +107,10 @@ function viewPredicate(view: WhatsAppListView, actorId: string): SQL {
       return sql`c.archived_at IS NULL AND c.assigned_user_id IS NULL`;
     case "mine":
       return sql`c.archived_at IS NULL AND c.assigned_user_id = ${actorId}::uuid`;
+    case "unread":
+      return sql`c.archived_at IS NULL AND c.unread_count > 0`;
+    case "read":
+      return sql`c.archived_at IS NULL AND c.unread_count = 0`;
     case "inbox":
       return sql`c.archived_at IS NULL`;
   }

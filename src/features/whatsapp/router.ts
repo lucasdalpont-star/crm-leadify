@@ -61,7 +61,7 @@ const defaultsFields = {
 
 const listInput = z.object({
   accountId: z.uuid().optional(),
-  view: z.enum(["inbox", "archived", "unassigned", "mine"]).default("inbox"),
+  view: z.enum(["inbox", "archived", "unassigned", "mine", "unread", "read"]).default("inbox"),
   cursor: z.string().max(512).optional(),
 });
 

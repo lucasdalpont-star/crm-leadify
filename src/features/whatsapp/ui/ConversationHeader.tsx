@@ -144,7 +144,7 @@ function LinkDeal({
     );
   return (
     <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" onClick={() => setDialog(true)}>
+      <Button size="sm" onClick={() => setDialog(true)}>
         {WA_STRINGS.createDeal}
       </Button>
       <div className="w-40">

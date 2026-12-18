@@ -14,6 +14,8 @@ import { WA_STRINGS } from "./strings";
 
 const VIEWS: { view: WhatsAppListView; label: string }[] = [
   { view: "inbox", label: WA_STRINGS.viewInbox },
+  { view: "unread", label: WA_STRINGS.viewUnread },
+  { view: "read", label: WA_STRINGS.viewRead },
   { view: "mine", label: WA_STRINGS.viewMine },
   { view: "unassigned", label: WA_STRINGS.viewUnassigned },
   { view: "archived", label: WA_STRINGS.viewArchived },
@@ -21,6 +23,8 @@ const VIEWS: { view: WhatsAppListView; label: string }[] = [
 
 const EMPTY: Record<WhatsAppListView, string> = {
   inbox: WA_STRINGS.emptyInbox,
+  unread: WA_STRINGS.emptyUnread,
+  read: WA_STRINGS.emptyRead,
   mine: WA_STRINGS.emptyMine,
   unassigned: WA_STRINGS.emptyUnassigned,
   archived: WA_STRINGS.emptyArchived,

@@ -91,6 +91,26 @@ async function touchConversation(
   signal.throwIfAborted();
 }
 
+function mediaJobFor(
+  account: IngestAccount,
+  conversationId: string,
+  messageId: string,
+  message: ParsedMessage,
+): MediaJob {
+  return {
+    accountId: account.id,
+    instanceName: account.instanceName,
+    conversationId,
+    messageId,
+    waMessageId: message.waMessageId,
+    type: message.type,
+    mime: message.mediaMime,
+    name: message.mediaName,
+    declaredSize: message.mediaSize,
+    inlineBase64: message.inlineBase64,
+  };
+}
+
 export async function ingestMessages(
   db: Db,
   account: IngestAccount,
@@ -103,25 +123,13 @@ export async function ingestMessages(
     const conversation = await upsertConversation(db, account, message, signal);
     const messageId = await insertMessage(db, conversation.id, message, signal);
     if (messageId === null) continue;
-    if (message.pushName !== null && !message.fromMe && !message.isGroup)
+    if (message.pushName !== null && !message.fromMe)
       await adoptWhatsAppName(db, conversation.id, message.pushName, signal);
     if (message.type !== "reaction") await touchConversation(db, conversation.id, message, signal);
     await publishWhatsAppConversationUpdated(db, conversation.id, null, signal);
     if (message.hasMedia)
-      result.mediaJobs.push({
-        accountId: account.id,
-        instanceName: account.instanceName,
-        conversationId: conversation.id,
-        messageId,
-        waMessageId: message.waMessageId,
-        type: message.type,
-        mime: message.mediaMime,
-        name: message.mediaName,
-        declaredSize: message.mediaSize,
-        inlineBase64: message.inlineBase64,
-      });
-    const needsLink =
-      conversation.personId === null && !message.isGroup && message.contactPhone !== null;
+      result.mediaJobs.push(mediaJobFor(account, conversation.id, messageId, message));
+    const needsLink = conversation.personId === null && message.contactPhone !== null;
     if (needsLink && !result.conversationsToLink.includes(conversation.id))
       result.conversationsToLink.push(conversation.id);
   }

@@ -14,7 +14,7 @@ export type {
   WhatsAppSendableKind,
 };
 
-export type WhatsAppListView = "inbox" | "archived" | "unassigned" | "mine";
+export type WhatsAppListView = "inbox" | "archived" | "unassigned" | "mine" | "unread" | "read";
 
 export interface WhatsAppAccountSummary {
   id: string;

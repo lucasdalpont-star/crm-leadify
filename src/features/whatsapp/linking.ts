@@ -220,47 +220,15 @@ export async function autoLinkConversation(
     signal.throwIfAborted();
     const row = locked.rows[0] as unknown as AutoLinkRow | undefined;
     if (row === undefined || row.is_group || row.contact_phone === null) return;
-    const ownerId = row.default_owner_user_id ?? row.connected_by_user_id ?? row.members[0] ?? null;
     let personId = row.person_id;
-    let personName = row.contact_name;
     if (personId === null) {
       const found = await findPersonByPhone(tx, row.contact_phone, signal);
       if (found !== null) {
         personId = found.id;
-        personName = found.name;
-      } else if (ownerId !== null) {
-        const created = await createPersonFromWhatsApp(
-          tx,
-          { name: row.contact_name, phone: row.contact_phone, ownerId },
-          signal,
-        );
-        personId = created.id;
-        personName = created.name;
       }
     }
-    let dealId = row.deal_id;
-    if (
-      dealId === null &&
-      personId !== null &&
-      ownerId !== null &&
-      row.default_pipeline_id !== null &&
-      row.default_stage_id !== null
-    ) {
-      const created = await createDealFromWhatsApp(
-        tx,
-        {
-          title: dealTitleFor(personName, row.contact_phone),
-          personId,
-          pipelineId: row.default_pipeline_id,
-          stageId: row.default_stage_id,
-          ownerId,
-        },
-        signal,
-      );
-      if (created.ok) dealId = created.value;
-    }
     await tx.execute(sql`UPDATE whatsapp_conversations
-      SET person_id = ${personId}::uuid, deal_id = ${dealId}::uuid, updated_at = now()
+      SET person_id = ${personId}::uuid, updated_at = now()
       WHERE id = ${conversationId}::uuid`);
     await publishWhatsAppConversationUpdated(tx, conversationId, null, signal);
   });
