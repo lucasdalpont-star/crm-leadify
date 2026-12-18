@@ -24,6 +24,7 @@ export function useInboxRealtime({
       if (frame.kind === "reconnect") {
         void utils.email.invalidate();
         void utils.xDms.invalidate();
+        void utils.whatsapp.invalidate();
         if (openThreadId !== undefined) {
           void utils.email.thread.get.invalidate({ threadId: openThreadId });
         }
@@ -32,6 +33,7 @@ export function useInboxRealtime({
       if (frame.kind === "resync") {
         void utils.email.invalidate();
         void utils.xDms.invalidate();
+        void utils.whatsapp.invalidate();
         return;
       }
       if (frame.kind !== "event" || frame.event === undefined) return;
@@ -50,6 +52,21 @@ export function useInboxRealtime({
         void utils.xDms.accounts.invalidate();
         void utils.xDms.dealConversations.invalidate();
         void utils.xDms.dealMessages.invalidate();
+      }
+      if (event.type === "whatsapp_conversation_updated") {
+        void utils.whatsapp.list.invalidate();
+        void utils.whatsapp.conversation.invalidate();
+        void utils.whatsapp.unreadCount.invalidate();
+        void utils.whatsapp.accounts.invalidate();
+        void utils.whatsapp.dealConversations.invalidate();
+        void utils.whatsapp.dealMessages.invalidate();
+        void utils.whatsapp.personConversations.invalidate();
+      }
+      if (event.type === "whatsapp_account_updated") {
+        void utils.whatsapp.accounts.invalidate();
+        void utils.whatsapp.adminAccounts.invalidate();
+        void utils.whatsapp.accountStatus.invalidate();
+        void utils.whatsapp.unreadCount.invalidate();
       }
       if (event.type === "email_tracking") {
         if (openThreadId !== undefined) {

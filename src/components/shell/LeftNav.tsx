@@ -59,10 +59,12 @@ function writePref(expanded: boolean): void {
 interface LeftNavProps {
   initialExpanded?: boolean;
   inboxBadge?: React.ReactNode;
+  inboxHref?: string;
 }
 export function LeftNav({
   initialExpanded = false,
   inboxBadge,
+  inboxHref,
 }: LeftNavProps = {}): React.ReactNode {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(initialExpanded);
@@ -122,7 +124,7 @@ export function LeftNav({
         const el = (
           <Link
             key={item.href}
-            href={item.href}
+            href={item.key === "inbox" && inboxHref !== undefined ? inboxHref : item.href}
             aria-current={active ? "page" : undefined}
             aria-label={expanded ? undefined : item.label}
             className={cn(

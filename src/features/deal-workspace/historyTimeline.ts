@@ -9,6 +9,8 @@ import type { ChangeLogEntry } from "@/features/collaboration/changeLog";
 import type { DraftSummary } from "@/features/email/draftRepo";
 import type { EmailTimelineMessage } from "@/features/email/entityMessageReads";
 import type { SupportConversationSummary, SupportScope } from "@/features/intercom/supportTypes";
+import type { WhatsAppDealConversation } from "@/features/whatsapp/types";
+import { WA_HISTORY_ID_PREFIX } from "@/features/whatsapp/ui/routes";
 import type { DealXConversation } from "@/features/x-dms/dealTypes";
 import { formatChangeLabel, formatValue } from "./changeLabel";
 
@@ -50,6 +52,13 @@ export type HistoryItem =
       id: string;
       at: Date;
       conversation: DealXConversation;
+      dealId: string;
+    }
+  | {
+      kind: "whatsappConversation";
+      id: string;
+      at: Date;
+      conversation: WhatsAppDealConversation;
       dealId: string;
     };
 
@@ -221,4 +230,20 @@ export function mergeXItems(
     dealId,
   }));
   return [...items, ...xItems].sort((a, b) => b.at.getTime() - a.at.getTime());
+}
+
+export function mergeWhatsAppItems(
+  items: HistoryItem[],
+  conversations: WhatsAppDealConversation[],
+  dealId: string,
+): HistoryItem[] {
+  if (conversations.length === 0) return items;
+  const waItems: HistoryItem[] = conversations.map((c) => ({
+    kind: "whatsappConversation",
+    id: `${WA_HISTORY_ID_PREFIX}${c.id}`,
+    at: new Date(c.lastMessageAt ?? 0),
+    conversation: c,
+    dealId,
+  }));
+  return [...items, ...waItems].sort((a, b) => b.at.getTime() - a.at.getTime());
 }

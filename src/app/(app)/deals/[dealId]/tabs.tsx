@@ -15,6 +15,7 @@ import {
   mergeEmailItems,
   mergeMarketingItems,
   mergeSupportItems,
+  mergeWhatsAppItems,
   mergeXItems,
   partitionFocusHistory,
 } from "@/features/deal-workspace/historyTimeline";
@@ -23,6 +24,8 @@ import { SectionHeading } from "@/features/deal-workspace/SectionHeading";
 import type { DraftSummary } from "@/features/email/draftRepo";
 import { emailTabStatusLabel } from "@/features/email/emailTabStatus";
 import { useSupportConversations } from "@/features/intercom/useSupportConversations";
+import { WA_STRINGS } from "@/features/whatsapp/ui/strings";
+import { useDealWhatsAppConversations } from "@/features/whatsapp/ui/useDealWhatsAppConversations";
 import { DEAL_X_STRINGS } from "@/features/x-dms/strings";
 import { useDealXConversations } from "@/features/x-dms/useDealXConversations";
 import { trpc } from "@/lib/trpc-client";
@@ -32,6 +35,12 @@ const EMPTY: never[] = [];
 function xTabStatusLabel(status: "pending" | "error" | "success"): string | undefined {
   if (status === "error") return DEAL_X_STRINGS.listFailed;
   if (status === "pending") return DEAL_X_STRINGS.listLoading;
+  return undefined;
+}
+
+function whatsAppTabStatusLabel(status: "pending" | "error" | "success"): string | undefined {
+  if (status === "error") return WA_STRINGS.dealCard.listFailed;
+  if (status === "pending") return WA_STRINGS.dealCard.listLoading;
   return undefined;
 }
 
@@ -65,6 +74,7 @@ export function bucketByType(history: HistoryItem[]): Record<Tab, HistoryItem[]>
         i.kind === "marketingTruncated",
     ),
     x: history.filter((i) => i.kind === "xConversation"),
+    whatsapp: history.filter((i) => i.kind === "whatsappConversation"),
     files: [],
   };
 }
@@ -107,26 +117,31 @@ export function WorkspaceTabs({
   const support = useSupportConversations(supportScope);
   const marketing = useMarketingCampaigns(supportScope);
   const x = useDealXConversations(deal.id);
+  const whatsApp = useDealWhatsAppConversations(deal.id);
 
   const allItems = useMemo(
     () =>
-      mergeXItems(
-        mergeMarketingItems(
-          mergeSupportItems(
-            mergeDraftItems(
-              mergeEmailItems(
-                buildHistoryTimeline(activities, resolvedChangelog, notes, createdAnchor),
-                emails,
+      mergeWhatsAppItems(
+        mergeXItems(
+          mergeMarketingItems(
+            mergeSupportItems(
+              mergeDraftItems(
+                mergeEmailItems(
+                  buildHistoryTimeline(activities, resolvedChangelog, notes, createdAnchor),
+                  emails,
+                ),
+                drafts,
               ),
-              drafts,
+              support,
+              supportScope,
             ),
-            support,
+            marketing,
             supportScope,
           ),
-          marketing,
-          supportScope,
+          x.conversations,
+          deal.id,
         ),
-        x.conversations,
+        whatsApp.conversations,
         deal.id,
       ),
     [
@@ -140,6 +155,7 @@ export function WorkspaceTabs({
       marketing,
       supportScope,
       x.conversations,
+      whatsApp.conversations,
       deal.id,
     ],
   );
@@ -204,6 +220,8 @@ export function WorkspaceTabs({
           onDraftChanged={onDraftChanged}
           showXTab={x.enabled}
           xEmptyLabel={xTabStatusLabel(x.status)}
+          showWhatsAppTab={whatsApp.enabled}
+          whatsAppEmptyLabel={whatsAppTabStatusLabel(whatsApp.status)}
         />
       </section>
     </div>

@@ -15,6 +15,7 @@ export function countHistoryTabs(
     notes: items.notes.length,
     email: countable(items.email),
     x: items.x.length,
+    whatsapp: items.whatsapp.length,
     changelog: items.changelog.length,
     files: fileCount,
   };

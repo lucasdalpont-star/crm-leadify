@@ -6,9 +6,18 @@ import type { HistoryItem } from "@/features/deal-workspace/historyTimeline";
 import type { DraftSummary } from "@/features/email/draftRepo";
 import type { EmailCardScope } from "@/features/email/EmailTimelineCard";
 import { FileAttachments } from "@/features/files/FileAttachments";
+import { WA_STRINGS } from "@/features/whatsapp/ui/strings";
 import { DEAL_X_STRINGS } from "@/features/x-dms/strings";
 
-export type HistoryTab = "all" | "activities" | "notes" | "email" | "x" | "files" | "changelog";
+export type HistoryTab =
+  | "all"
+  | "activities"
+  | "notes"
+  | "email"
+  | "x"
+  | "whatsapp"
+  | "files"
+  | "changelog";
 
 const TAB_LABELS: Record<HistoryTab, string> = {
   all: "Tudo",
@@ -18,6 +27,7 @@ const TAB_LABELS: Record<HistoryTab, string> = {
   files: "Arquivos",
   changelog: "Histórico de alterações",
   x: DEAL_X_STRINGS.tab,
+  whatsapp: WA_STRINGS.dealCard.tab,
 };
 
 const EMPTY_LABELS: Partial<Record<HistoryTab, string>> = {
@@ -27,18 +37,20 @@ const EMPTY_LABELS: Partial<Record<HistoryTab, string>> = {
   changelog: "Nenhuma alteração registrada ainda.",
   email: "Nenhum e-mail vinculado a este negócio ainda.",
   x: DEAL_X_STRINGS.empty,
+  whatsapp: WA_STRINGS.dealCard.empty,
 };
 
-const TABS: HistoryTab[] = ["all", "activities", "notes", "email", "files", "changelog"];
-const TABS_WITH_X: HistoryTab[] = [
-  "all",
-  "activities",
-  "notes",
-  "email",
-  "x",
-  "files",
-  "changelog",
-];
+const BASE_TABS_BEFORE: HistoryTab[] = ["all", "activities", "notes", "email"];
+const BASE_TABS_AFTER: HistoryTab[] = ["files", "changelog"];
+
+export function visibleHistoryTabs(showX: boolean, showWhatsApp: boolean): HistoryTab[] {
+  return [
+    ...BASE_TABS_BEFORE,
+    ...(showWhatsApp ? (["whatsapp"] as const) : []),
+    ...(showX ? (["x"] as const) : []),
+    ...BASE_TABS_AFTER,
+  ];
+}
 
 interface HistoryTypeTabsProps {
   tab: HistoryTab;
@@ -56,6 +68,8 @@ interface HistoryTypeTabsProps {
   onDraftChanged?: () => void;
   showXTab?: boolean;
   xEmptyLabel?: string;
+  showWhatsAppTab?: boolean;
+  whatsAppEmptyLabel?: string;
 }
 
 export function HistoryTypeTabs({
@@ -74,11 +88,13 @@ export function HistoryTypeTabs({
   onDraftChanged,
   showXTab = false,
   xEmptyLabel,
+  showWhatsAppTab = false,
+  whatsAppEmptyLabel,
 }: HistoryTypeTabsProps): React.ReactNode {
   return (
     <Tabs value={tab} onValueChange={(v) => onTab(v as HistoryTab)}>
       <TabsList className="flex-wrap gap-1">
-        {(showXTab ? TABS_WITH_X : TABS).map((t) => (
+        {visibleHistoryTabs(showXTab, showWhatsAppTab).map((t) => (
           <TabsTrigger key={t} value={t} className={PILL_TAB}>
             {historyTabLabel(TAB_LABELS[t], counts[t])}
           </TabsTrigger>
@@ -93,6 +109,7 @@ export function HistoryTypeTabs({
             emptyLabel={
               (tab === "email" ? emailEmptyLabel : undefined) ??
               (tab === "x" ? xEmptyLabel : undefined) ??
+              (tab === "whatsapp" ? whatsAppEmptyLabel : undefined) ??
               EMPTY_LABELS[tab] ??
               "Nenhum histórico ainda."
             }

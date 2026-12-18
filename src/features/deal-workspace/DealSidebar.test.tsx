@@ -54,6 +54,13 @@ vi.mock("@/lib/trpc-client", () => ({
       intercom: { list: { invalidate: vi.fn() } },
       brevo: { list: { invalidate: vi.fn() } },
       xDms: { dealConversations: { invalidate: vi.fn() } },
+      whatsapp: {
+        enabled: { useQuery: () => ({ data: false }) },
+        accounts: { useQuery: () => ({ data: [] }) },
+        unreadCount: { useQuery: () => ({ data: 0 }) },
+        dealConversations: { useQuery: () => ({ data: undefined, status: "pending" }) },
+        personConversations: { useQuery: () => ({ data: undefined, status: "pending" }) },
+      },
       deal: { participants: { invalidate: vi.fn() } },
       contacts: {
         dealsForPerson: { invalidate: vi.fn() },

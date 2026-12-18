@@ -16,6 +16,7 @@ import { SectionHeading } from "@/features/deal-workspace/SectionHeading";
 import { emailTabStatusLabel } from "@/features/email/emailTabStatus";
 import { FileAttachments } from "@/features/files/FileAttachments";
 import { useSupportConversations } from "@/features/intercom/useSupportConversations";
+import { PersonWhatsAppBlock } from "@/features/whatsapp/ui/PersonWhatsAppBlock";
 import { trpc } from "@/lib/trpc-client";
 import { ContactHistoryTabs } from "./ContactHistoryTabs";
 
@@ -128,6 +129,7 @@ export function ContactTimelinePanel({
         </p>
       )}
       <PinnedNotesSection items={pinned} onNoteChanged={onNoteChanged} />
+      {entityType === "person" && <PersonWhatsAppBlock personId={entityId} />}
       <section aria-label="foco">
         <SectionHeading>Foco</SectionHeading>
         <HistoryFeed

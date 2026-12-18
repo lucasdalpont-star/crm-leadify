@@ -9,6 +9,11 @@ vi.mock("./useInboxRealtime", () => ({ useInboxRealtime: vi.fn() }));
 vi.mock("@/lib/trpc-client", () => ({
   trpc: {
     email: { inbox: { unreadCount: { useQuery: () => ({ data: state.count }) } } },
+    whatsapp: {
+      enabled: { useQuery: () => ({ data: false }) },
+      accounts: { useQuery: () => ({ data: [] }) },
+      unreadCount: { useQuery: () => ({ data: 0 }) },
+    },
     xDms: {
       enabled: { useQuery: () => ({ data: state.xEnabled }) },
       unreadCount: {

@@ -6,6 +6,7 @@ import {
   type LucideIcon,
   Mail,
   MailCheck,
+  MessageCircle,
   Plug,
   ShieldCheck,
   Sparkles,
@@ -22,6 +23,8 @@ import { SecondaryNavLink } from "@/components/navigation/SecondaryNavLink";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 import { STRINGS } from "@/constants/strings";
+import { WA_SETTINGS_PATH } from "@/features/whatsapp/ui/routes";
+import { WA_STRINGS } from "@/features/whatsapp/ui/strings";
 
 interface NavItem {
   href: string;
@@ -61,6 +64,12 @@ const COMPANY: NavSection = {
   ],
 };
 
+const WHATSAPP_ITEM: NavItem = {
+  href: WA_SETTINGS_PATH,
+  label: WA_STRINGS.settings.nav,
+  icon: MessageCircle,
+};
+
 const ENRICHMENT_ITEM: NavItem = {
   href: "/settings/enrichment",
   label: ENRICHMENT_STRINGS.nav,
@@ -90,6 +99,7 @@ export function SettingsNav({
           { href: "/settings/team-mailboxes", label: "Caixas de e-mail da equipe", icon: Mail },
         ]
       : []),
+    ...(canManageCompany ? [WHATSAPP_ITEM] : []),
     ...(canImport ? [importItem] : []),
   ];
   const sections = canManageCompany

@@ -9,6 +9,13 @@ vi.mock("@/lib/trpc-client", () => ({
   trpc: {
     brevo: { list: { useQuery: () => ({ data: undefined }) } },
     xDms: { dealConversations: { useQuery: () => ({ data: undefined }) } },
+    whatsapp: {
+      enabled: { useQuery: () => ({ data: false }) },
+      accounts: { useQuery: () => ({ data: [] }) },
+      unreadCount: { useQuery: () => ({ data: 0 }) },
+      dealConversations: { useQuery: () => ({ data: undefined, status: "pending" }) },
+      personConversations: { useQuery: () => ({ data: undefined, status: "pending" }) },
+    },
     contacts: { contactTimeline: { useQuery: () => ({ data: { items: [] } }) } },
     email: { listMessagesForContact: { useQuery: () => ({ data: [], isError: false }) } },
     files: { listForEntity: { useQuery: () => ({ data: [] }) } },

@@ -29,6 +29,7 @@ describe("countHistoryTabs", () => {
         notes: [],
         email: [item("email", "e1")],
         x: [],
+        whatsapp: [],
         changelog: [item("event", "c1")],
         files: [],
       },
@@ -40,6 +41,7 @@ describe("countHistoryTabs", () => {
       notes: 0,
       email: 1,
       x: 0,
+      whatsapp: 0,
       changelog: 1,
       files: 3,
     });
@@ -47,7 +49,16 @@ describe("countHistoryTabs", () => {
 
   it("leaves the Files count unknown while its own read is still pending", () => {
     const counts = countHistoryTabs(
-      { all: [], activities: [], notes: [], email: [], x: [], changelog: [], files: [] },
+      {
+        all: [],
+        activities: [],
+        notes: [],
+        email: [],
+        x: [],
+        whatsapp: [],
+        changelog: [],
+        files: [],
+      },
       undefined,
     );
     expect(counts.files).toBeUndefined();

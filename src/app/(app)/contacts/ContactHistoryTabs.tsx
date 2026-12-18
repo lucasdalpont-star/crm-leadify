@@ -8,6 +8,7 @@ import { historyTabLabel } from "@/features/deal-workspace/historyTabCounts";
 import type { HistoryItem } from "@/features/deal-workspace/historyTimeline";
 import type { EmailCardScope } from "@/features/email/EmailTimelineCard";
 import { FileAttachments } from "@/features/files/FileAttachments";
+import { WA_STRINGS } from "@/features/whatsapp/ui/strings";
 import { DEAL_X_STRINGS } from "@/features/x-dms/strings";
 
 const TAB_LABELS: Record<HistoryTab, string> = {
@@ -18,6 +19,7 @@ const TAB_LABELS: Record<HistoryTab, string> = {
   files: "Arquivos",
   changelog: "Histórico de alterações",
   x: DEAL_X_STRINGS.tab,
+  whatsapp: WA_STRINGS.dealCard.tab,
 };
 
 const EMPTY_LABELS: Partial<Record<HistoryTab, string>> = {

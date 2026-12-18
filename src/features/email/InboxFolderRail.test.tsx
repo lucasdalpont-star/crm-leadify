@@ -19,6 +19,13 @@ const mailboxChoices = vi.fn<() => MailboxChoice[]>(() => []);
 vi.mock("@/lib/trpc-client", () => ({
   trpc: {
     xDms: { accounts: { useQuery: () => ({ data: xAccounts() }) } },
+    whatsapp: {
+      enabled: { useQuery: () => ({ data: false }) },
+      accounts: { useQuery: () => ({ data: [] }) },
+      unreadCount: { useQuery: () => ({ data: 0 }) },
+      dealConversations: { useQuery: () => ({ data: undefined, status: "pending" }) },
+      personConversations: { useQuery: () => ({ data: undefined, status: "pending" }) },
+    },
     email: {
       mailboxes: { useQuery: () => ({ data: mailboxChoices() }) },
       inbox: { unreadCount: { useQuery: () => ({ data: unreadCount() }) } },
