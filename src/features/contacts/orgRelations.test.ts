@@ -1,0 +1,270 @@
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { expect, it } from "vitest";
+import type { PermissionFlagKey } from "@/constants/permissionFlags";
+import type * as schema from "@/db/schema";
+import { organizations } from "@/db/schema";
+import { withTestDb } from "@/db/testing";
+import { seedUser } from "@/db/testing/factories";
+import type { PermSetUser } from "@/features/permissions/effective";
+import { addOrgRelation, listRelatedOrgs, removeOrgRelation } from "./orgRelations";
+
+type Db = NodePgDatabase<typeof schema>;
+
+function actor(
+  id: string,
+  isAdmin = false,
+  flags: PermissionFlagKey[] = ["contact.edit_own"],
+): PermSetUser {
+  return {
+    id,
+    type: isAdmin ? "admin" : "regular",
+    isActive: true,
+    groupIds: new Set(),
+    flags: new Set(flags),
+  };
+}
+
+const sig = () => AbortSignal.timeout(5000);
+
+async function seedOrg(
+  db: Db,
+  ownerId: string,
+  name: string,
+  visibilityLevel: "all" | "owner" | "group" = "all",
+) {
+  const [org] = await db
+    .insert(organizations)
+    .values({ name, ownerId, visibilityLevel })
+    .returning();
+  if (org === undefined) throw new Error(`seed org '${name}' failed`);
+  return org;
+}
+
+it("adds and lists a related organization in both directions", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme");
+    const orgB = await seedOrg(db, owner.id, "Beta Co");
+
+    const r = await addOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgA.id, targetOrgId: orgB.id, relationType: "partner" },
+      sig(),
+    );
+    expect(r.ok).toBe(true);
+
+    const fromA = await listRelatedOrgs(db, me, orgA.id, sig());
+    const fromB = await listRelatedOrgs(db, me, orgB.id, sig());
+    expect(fromA).toEqual([{ orgId: orgB.id, name: "Beta Co", relationType: "partner" }]);
+    expect(fromB).toEqual([{ orgId: orgA.id, name: "Acme", relationType: "partner" }]);
+  });
+});
+
+it("is idempotent: adding the same relation twice does not duplicate rows", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme");
+    const orgB = await seedOrg(db, owner.id, "Beta Co");
+
+    const input = { sourceOrgId: orgA.id, targetOrgId: orgB.id, relationType: "partner" };
+    const r1 = await addOrgRelation(db, me, input, sig());
+    const r2 = await addOrgRelation(db, me, input, sig());
+    expect(r1.ok).toBe(true);
+    expect(r2.ok).toBe(true);
+
+    const fromA = await listRelatedOrgs(db, me, orgA.id, sig());
+    expect(fromA).toHaveLength(1);
+  });
+});
+
+it("rejects relating an organization to itself", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme");
+
+    const r = await addOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgA.id, targetOrgId: orgA.id, relationType: "partner" },
+      sig(),
+    );
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.id).toBe("E_CONTACT_005");
+  });
+});
+
+it("removes a relation regardless of which side is passed as source", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme");
+    const orgB = await seedOrg(db, owner.id, "Beta Co");
+
+    await addOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgA.id, targetOrgId: orgB.id, relationType: "partner" },
+      sig(),
+    );
+
+    const r = await removeOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgB.id, targetOrgId: orgA.id },
+      sig(),
+    );
+    expect(r.ok).toBe(true);
+
+    expect(await listRelatedOrgs(db, me, orgA.id, sig())).toEqual([]);
+    expect(await listRelatedOrgs(db, me, orgB.id, sig())).toEqual([]);
+  });
+});
+
+it("removing an absent relation is a no-op, not an error", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme");
+    const orgB = await seedOrg(db, owner.id, "Beta Co");
+
+    const r = await removeOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgA.id, targetOrgId: orgB.id },
+      sig(),
+    );
+    expect(r.ok).toBe(true);
+  });
+});
+
+it("returns CONTACT_NOT_FOUND when the target org is not visible to the actor", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const stranger = await seedUser(db);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme", "all");
+    const hidden = await seedOrg(db, stranger.id, "Hidden Co", "owner");
+
+    const r = await addOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgA.id, targetOrgId: hidden.id, relationType: "partner" },
+      sig(),
+    );
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.id).toBe("E_CONTACT_001");
+  });
+});
+
+it("filters out a related org the actor cannot see from the list", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const stranger = await seedUser(db);
+    const admin = actor(owner.id, true);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme", "all");
+    const hidden = await seedOrg(db, stranger.id, "Hidden Co", "owner");
+
+    const r = await addOrgRelation(
+      db,
+      admin,
+      { sourceOrgId: orgA.id, targetOrgId: hidden.id, relationType: "partner" },
+      sig(),
+    );
+    expect(r.ok).toBe(true);
+
+    const fromA = await listRelatedOrgs(db, me, orgA.id, sig());
+    expect(fromA).toEqual([]);
+  });
+});
+
+it("returns an empty list for an org the actor cannot see at all", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const stranger = await seedUser(db);
+    const strangerActor = actor(stranger.id);
+    const hidden = await seedOrg(db, owner.id, "Hidden Co", "owner");
+
+    const r = await listRelatedOrgs(
+      db,
+      hidden.id ? strangerActor : strangerActor,
+      hidden.id,
+      sig(),
+    );
+    expect(r).toEqual([]);
+  });
+});
+
+it("prevents a reverse-direction duplicate: adding (A,B) then (B,A) yields one entry per org", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const me = actor(owner.id);
+    const orgA = await seedOrg(db, owner.id, "Acme");
+    const orgB = await seedOrg(db, owner.id, "Beta Co");
+
+    const r1 = await addOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgA.id, targetOrgId: orgB.id, relationType: "partner" },
+      sig(),
+    );
+    expect(r1.ok).toBe(true);
+
+    const r2 = await addOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgB.id, targetOrgId: orgA.id, relationType: "subsidiary" },
+      sig(),
+    );
+    expect(r2.ok).toBe(true);
+
+    const fromA = await listRelatedOrgs(db, me, orgA.id, sig());
+    const fromB = await listRelatedOrgs(db, me, orgB.id, sig());
+    expect(fromA).toHaveLength(1);
+    expect(fromB).toHaveLength(1);
+    expect(fromA[0]?.relationType).toBe("partner");
+  });
+});
+
+it("denies add/remove to an actor who can see both orgs but lacks contact.edit", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db);
+    const stranger = await seedUser(db);
+    const me = actor(owner.id);
+    const noEdit = actor(stranger.id, false, []);
+    const orgA = await seedOrg(db, owner.id, "Acme", "all");
+    const orgB = await seedOrg(db, owner.id, "Beta Co", "all");
+
+    const seeded = await addOrgRelation(
+      db,
+      me,
+      { sourceOrgId: orgA.id, targetOrgId: orgB.id, relationType: "partner" },
+      sig(),
+    );
+    expect(seeded.ok).toBe(true);
+
+    const addResult = await addOrgRelation(
+      db,
+      noEdit,
+      { sourceOrgId: orgA.id, targetOrgId: orgB.id, relationType: "vendor" },
+      sig(),
+    );
+    expect(addResult.ok).toBe(false);
+    if (!addResult.ok) expect(addResult.error.id).toBe("E_PERM_001");
+
+    const removeResult = await removeOrgRelation(
+      db,
+      noEdit,
+      { sourceOrgId: orgA.id, targetOrgId: orgB.id },
+      sig(),
+    );
+    expect(removeResult.ok).toBe(false);
+    if (!removeResult.ok) expect(removeResult.error.id).toBe("E_PERM_001");
+
+    expect(await listRelatedOrgs(db, me, orgA.id, sig())).toHaveLength(1);
+  });
+});

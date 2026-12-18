@@ -1,0 +1,84 @@
+import type React from "react";
+import { Avatar } from "@/components/ui/Avatar";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import {
+  DeleteSavedFilterItem,
+  type PendingFilterDelete,
+} from "@/features/saved-filters/SavedFilterDelete";
+import { cn } from "@/lib/utils";
+import type { SavedFilterView as SavedFilter } from "./savedFilterView";
+
+export function OwnerRow({
+  name,
+  selected,
+  isCurrentUser = false,
+  onClick,
+}: {
+  name: string;
+  selected: boolean;
+  isCurrentUser?: boolean;
+  onClick: () => void;
+}): React.ReactNode {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn(
+          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent",
+          selected && "bg-accent font-medium",
+        )}
+      >
+        <Avatar name={name} className="h-5 w-5 text-[10px]" />
+        <span className="truncate">{name}</span>
+        {isCurrentUser && <span className="shrink-0 text-muted-foreground">(my)</span>}
+      </button>
+    </li>
+  );
+}
+
+export function SavedFilterItem({
+  filter,
+  selected,
+  onPick,
+  onToggleFavorite,
+  onRequestDelete,
+}: {
+  filter: SavedFilter;
+  selected: boolean;
+  onPick: () => void;
+  onToggleFavorite?: (id: string) => void;
+  onRequestDelete?: (target: PendingFilterDelete) => void;
+}): React.ReactNode {
+  return (
+    <div className="flex items-center">
+      <DropdownMenuItem
+        redactLabel
+        aria-current={selected ? "true" : undefined}
+        onSelect={onPick}
+        className={cn("min-w-0 flex-1", selected && "bg-accent font-medium")}
+      >
+        <span className="truncate">{filter.name}</span>
+      </DropdownMenuItem>
+      {(filter.isOwn || filter.builtin === true) && (
+        <DropdownMenuItem
+          aria-label={filter.favorite ? "Remover filtro dos favoritos" : "Favoritar filtro"}
+          aria-pressed={filter.favorite}
+          onSelect={(e) => {
+            e.preventDefault();
+            onToggleFavorite?.(filter.id);
+          }}
+          className="shrink-0 px-1.5 text-muted-foreground"
+        >
+          <span aria-hidden="true">{filter.favorite ? "★" : "☆"}</span>
+        </DropdownMenuItem>
+      )}
+      {filter.isOwn && onRequestDelete !== undefined && (
+        <DeleteSavedFilterItem
+          target={{ id: filter.id, name: filter.name, isShared: filter.isShared }}
+          onRequest={onRequestDelete}
+        />
+      )}
+    </div>
+  );
+}

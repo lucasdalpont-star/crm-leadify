@@ -1,0 +1,22 @@
+export const NOTIFICATION_EMAIL = {
+  allDay: "o dia todo",
+  openLinkHtml: "Abrir no CRM Leadify",
+  openLinkText: "Abrir:",
+  someone: "Alguém",
+  activity: "atividade",
+  labels: {
+    deal: "Negócio",
+    person: "Pessoa",
+    organization: "Organização",
+    activity: "Atividade",
+    due: "Vencimento",
+    location: "Local",
+    note: "Nota",
+    comment: "Comentário",
+    value: "Valor",
+    change: "Alteração",
+    from: "De",
+    subject: "Assunto",
+    to: "Para",
+  },
+} as const;

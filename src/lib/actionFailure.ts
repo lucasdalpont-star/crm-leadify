@@ -1,0 +1,44 @@
+import { unstable_isUnrecognizedActionError } from "next/navigation";
+import { ERROR_IDS } from "@/constants/errorIds";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import type { ClientError } from "@/types/actionResult";
+import { asClientError, type ReportedError } from "@/types/reportedError";
+
+export interface ActionFailure {
+  ok: false;
+  error: ClientError;
+}
+
+export interface ActionFailureCopy {
+  failed: string;
+  retry: string;
+  unconfirmed: string;
+  check: string;
+  byErrorId?: Readonly<Record<string, string>>;
+}
+
+export async function settleAction<R>(call: () => Promise<R>): Promise<R | ActionFailure> {
+  try {
+    return await call();
+  } catch (e) {
+    if (unstable_isUnrecognizedActionError(e)) {
+      return { ok: false, error: { id: ERROR_IDS.UI_STALE_BUILD } };
+    }
+    console.warn("action rejected without returning a Result", e);
+    return { ok: false, error: { id: ERROR_IDS.UI_ACTION_UNCONFIRMED } };
+  }
+}
+
+export function actionFailureMessage(copy: ActionFailureCopy, error: ReportedError): string {
+  const { id: errorId, denial } = asClientError(error) ?? { id: "", denial: undefined };
+  if (errorId === ERROR_IDS.PERM_DENIED) return deniedContent(denial).body;
+  const specific = copy.byErrorId?.[errorId];
+  if (specific !== undefined) return `${specific} (${errorId})`;
+  if (errorId === ERROR_IDS.UI_STALE_BUILD) {
+    return `O CRM Leadify foi atualizado enquanto esta página estava aberta. Recarregue a página e depois ${copy.retry} de novo. (${errorId})`;
+  }
+  if (errorId === ERROR_IDS.UI_ACTION_UNCONFIRMED) {
+    return `Não foi possível confirmar ${copy.unconfirmed}. ${copy.check} (${errorId})`;
+  }
+  return `${copy.failed} (${errorId})`;
+}

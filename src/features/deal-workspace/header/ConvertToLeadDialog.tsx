@@ -1,0 +1,66 @@
+"use client";
+import { useRouter } from "next/navigation";
+import type React from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { convertToLeadAction } from "@/features/deal-workspace/convertToLeadAction";
+import { useDealActionError } from "@/features/deal-workspace/DealActionErrorProvider";
+import { readCsrfToken } from "@/utils/csrfCookie";
+
+export function ConvertToLeadDialog({
+  dealId,
+  expectedUpdatedAt,
+  open,
+  onOpenChange,
+}: {
+  dealId: string;
+  expectedUpdatedAt: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}): React.ReactNode {
+  const router = useRouter();
+  const reportError = useDealActionError();
+  const [pending, setPending] = useState(false);
+
+  async function confirm(): Promise<void> {
+    setPending(true);
+    const r = await convertToLeadAction({ dealId, expectedUpdatedAt }, readCsrfToken());
+    setPending(false);
+    if (r.ok) {
+      onOpenChange(false);
+      router.push(`/leads/${r.lead.id}`);
+    } else {
+      reportError(r.error);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Converter em lead</DialogTitle>
+          <DialogDescription>
+            Isso move o negócio para a Caixa de entrada de leads como um novo lead e arquiva o
+            negócio. Você pode converter o lead de volta em negócio depois.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
+            Cancelar
+          </Button>
+          <Button onClick={() => void confirm()} disabled={pending}>
+            Converter
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

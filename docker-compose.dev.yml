@@ -1,0 +1,207 @@
+# Local/dev overrides. Deliberately NOT named docker-compose.override.yml: an override file is
+# auto-merged into every `docker compose up`, which would leak these host-port and no-TLS settings
+# onto the production box. Opt in explicitly instead:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# This exposes the backing services (and the app/ws) to the host, skips Caddy/TLS, and swaps the
+# built runtime image for the development stage: source and config paths are bind-mounted into the
+# app, ws, worker and migrate containers, and they run `next dev` / `tsx watch`, so edits reload in
+# place. Mounting the whole repository would hide the image's installed node_modules.
+services:
+  postgres:
+    ports: ["5433:5432"]
+
+  garage:
+    ports:
+      - "9000:3900"
+
+  app:
+    build:
+      context: .
+      target: dev
+    image: warpdrive-dev
+    command:
+      ["node_modules/.bin/next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
+    environment:
+      NODE_ENV: development
+      NODE_EXTRA_CA_CERTS: /app/contrib/dev-ca-bundle.pem
+      OIDC_ISSUER_URL: https://authelia.localhost:9091
+      OIDC_CLIENT_ID: warpdrive
+      OIDC_CLIENT_SECRET_FILE: /app/contrib/authelia/generated/oidc_client_secret
+      OIDC_ALLOWED_GROUPS: warpdrive-users
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./contrib:/app/contrib
+      - ./next.config.ts:/app/next.config.ts
+      - ./next-env.d.ts:/app/next-env.d.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./postcss.config.mjs:/app/postcss.config.mjs
+      - ./components.json:/app/components.json
+      - ./package.json:/app/package.json
+      - dev_next_cache:/app/.next
+    ports: ["3000:3000"]
+    depends_on:
+      ca-bundle-init:
+        condition: service_completed_successfully
+
+  ws:
+    build:
+      context: .
+      target: dev
+    image: warpdrive-dev
+    command: ["node_modules/.bin/tsx", "watch", "src/entrypoints/ws.ts"]
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./src:/app/src
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./package.json:/app/package.json
+    ports: ["8080:8080"]
+
+  migrate:
+    build:
+      context: .
+      target: dev
+    image: warpdrive-dev
+    command: ["node_modules/.bin/tsx", "src/entrypoints/migrate.ts"]
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./src:/app/src
+      - ./drizzle:/app/drizzle
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./package.json:/app/package.json
+
+  worker:
+    build:
+      context: .
+      target: dev
+    image: warpdrive-dev
+    command: ["node_modules/.bin/tsx", "watch", "src/entrypoints/worker.ts"]
+    environment:
+      NODE_ENV: development
+      NODE_EXTRA_CA_CERTS: /app/contrib/dev-ca-bundle.pem
+    volumes:
+      - ./src:/app/src
+      - ./contrib:/app/contrib
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./package.json:/app/package.json
+    depends_on:
+      ca-bundle-init:
+        condition: service_completed_successfully
+
+  # Caddy is unnecessary locally (no domain, no TLS). A profile that is never activated keeps it
+  # out of the dev stack while leaving the production file untouched.
+  caddy:
+    profiles: ["never"]
+
+  adminer:
+    image: docker.io/adminer
+    ports:
+      - "8097:8080"
+    depends_on:
+      - postgres
+
+  authelia-init:
+    image: authelia/authelia:4.39.28
+    entrypoint: ["/bin/sh", "/init/generate.sh"]
+    volumes:
+      - ./contrib/authelia/generate.sh:/init/generate.sh:ro
+      - ./contrib/authelia/generated:/generated
+    restart: "no"
+
+  authelia:
+    image: authelia/authelia:4.39.28
+    networks:
+      default:
+        aliases:
+          - "authelia.localhost"
+    ports:
+      - "9091:9091"
+    volumes:
+      - ./contrib/authelia/configuration.yml:/config/configuration.yml:ro
+      - ./contrib/authelia/users_database.yml:/config/users_database.yml:ro
+      - ./contrib/authelia/generated:/config/generated:ro
+    environment:
+      TZ: UTC
+      X_AUTHELIA_CONFIG_FILTERS: template
+    depends_on:
+      authelia-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  dovecot-init:
+    image: docker.io/alpine:3.20
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache openssl && exec /init/generate.sh"]
+    volumes:
+      - ./contrib/dovecot/generate.sh:/init/generate.sh:ro
+      - ./contrib/dovecot/generated:/generated
+    restart: "no"
+
+  dovecot:
+    image: docker.io/dovecot/dovecot:2.4.5
+    environment:
+      USER_PASSWORD: "{CRYPT}$$6$$wdvltst$$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"
+    volumes:
+      - ./contrib/dovecot/generated:/etc/dovecot/ssl
+      - dovecotmail:/srv/mail
+    ports:
+      - "31993:31993"
+      - "31143:31143"
+    depends_on:
+      dovecot-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  ca-bundle-init:
+    image: docker.io/alpine:3.20
+    entrypoint: ["/bin/sh", "/init/dev-ca-bundle.sh", "/contrib/dev-ca-bundle.pem"]
+    volumes:
+      - ./contrib/dev-ca-bundle.sh:/init/dev-ca-bundle.sh:ro
+      - ./contrib:/contrib
+    restart: "no"
+    depends_on:
+      authelia-init:
+        condition: service_completed_successfully
+      dovecot-init:
+        condition: service_completed_successfully
+
+  dovecot-seed:
+    build:
+      context: .
+      target: dev
+    image: warpdrive-dev
+    command: ["node_modules/.bin/tsx", "scripts/seedDovecot.ts"]
+    environment:
+      IMAP_TEST_HOST: dovecot
+      IMAP_TEST_SECURE_PORT: "31993"
+      IMAP_TEST_USER: imap1
+      IMAP_TEST_PASSWORD: imap-password
+    volumes:
+      - ./scripts:/app/scripts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./package.json:/app/package.json
+    restart: "no"
+    depends_on:
+      dovecot:
+        condition: service_started
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.34
+    environment:
+      MP_ENABLE_CHAOS: "true"
+      MP_SMTP_TLS_CERT: /etc/mailpit/tls/tls.crt
+      MP_SMTP_TLS_KEY: /etc/mailpit/tls/tls.key
+    volumes:
+      - ./contrib/dovecot/generated:/etc/mailpit/tls:ro
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    depends_on:
+      dovecot-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  dev_next_cache:
+  dovecotmail:

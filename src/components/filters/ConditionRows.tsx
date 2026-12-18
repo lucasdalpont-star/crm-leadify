@@ -1,0 +1,135 @@
+"use client";
+import type React from "react";
+import { Select, type SelectOption } from "@/components/ui/Select";
+import { VALUELESS_OPS } from "@/constants/filterOps";
+import { ConditionValue, type ConditionValueInput } from "./ConditionValue";
+import type { RowValue } from "./rowValue";
+
+export type { ConditionValueInput } from "./ConditionValue";
+
+export interface ConditionFieldOption {
+  field: string;
+  label: string;
+  ops: readonly string[];
+  input: ConditionValueInput;
+}
+
+export interface RawCondition {
+  field: string;
+  op: string;
+  value: RowValue;
+}
+
+export interface ConditionRow extends RawCondition {
+  id: string;
+}
+
+interface ConditionRowsProps {
+  fields: readonly ConditionFieldOption[];
+  opLabels: Record<string, string>;
+  rows: ConditionRow[];
+  onRowsChange: (rows: ConditionRow[]) => void;
+  supportsCombinator?: boolean;
+  combinator: "and" | "or";
+  onCombinatorChange: (c: "and" | "or") => void;
+}
+
+const REMOVE = "✕";
+
+const COMBINATOR_OPTIONS: SelectOption[] = [
+  { value: "and", label: "todas as condições" },
+  { value: "or", label: "qualquer condição" },
+];
+
+export function ConditionRows({
+  fields,
+  opLabels,
+  rows,
+  onRowsChange,
+  supportsCombinator = true,
+  combinator,
+  onCombinatorChange,
+}: ConditionRowsProps): React.ReactNode {
+  const first = fields[0];
+
+  function addRow(): void {
+    if (first === undefined) return;
+    onRowsChange([
+      ...rows,
+      { id: crypto.randomUUID(), field: first.field, op: first.ops[0] ?? "", value: "" },
+    ]);
+  }
+  function patch(i: number, next: Partial<RawCondition>): void {
+    onRowsChange(rows.map((row, idx) => (idx === i ? { ...row, ...next } : row)));
+  }
+  function removeRow(i: number): void {
+    onRowsChange(rows.filter((_, idx) => idx !== i));
+  }
+
+  return (
+    <>
+      {supportsCombinator && rows.length > 1 ? (
+        <div className="flex items-center gap-2 px-1">
+          <span className="text-xs text-muted-foreground">Corresponder a</span>
+          <Select
+            ariaLabel="Combinador de condições"
+            value={combinator}
+            onChange={(v) => onCombinatorChange(v === "or" ? "or" : "and")}
+            options={COMBINATOR_OPTIONS}
+          />
+        </div>
+      ) : null}
+
+      {rows.map((row, i) => {
+        const def = fields.find((f) => f.field === row.field) ?? first;
+        return (
+          <div key={row.id} className="flex items-center gap-1.5">
+            <Select
+              ariaLabel={`Campo da condição ${i + 1}`}
+              value={row.field}
+              onChange={(v) => {
+                const nextDef = fields.find((f) => f.field === v);
+                patch(i, { field: v, op: nextDef?.ops[0] ?? "", value: "" });
+              }}
+              options={fields.map((f) => ({ value: f.field, label: f.label }))}
+              triggerClassName="min-w-0 flex-[3]"
+            />
+            <Select
+              ariaLabel={`Operador da condição ${i + 1}`}
+              value={row.op}
+              onChange={(v) => patch(i, { op: v, value: VALUELESS_OPS.has(v) ? "" : row.value })}
+              options={(def?.ops ?? []).map((o) => ({ value: o, label: opLabels[o] ?? o }))}
+              triggerClassName="min-w-0 flex-[2]"
+            />
+            <div data-slot="condition-value" className="min-w-0 flex-[4]">
+              {VALUELESS_OPS.has(row.op) ? null : (
+                <ConditionValue
+                  input={def?.input}
+                  ariaLabel={`Valor da condição ${i + 1}`}
+                  value={row.value}
+                  onChange={(v) => patch(i, { value: v })}
+                />
+              )}
+            </div>
+            <button
+              type="button"
+              aria-label={`Remover condição ${i + 1}`}
+              onClick={() => removeRow(i)}
+              className="shrink-0 rounded px-1.5 text-muted-foreground hover:text-foreground"
+            >
+              {REMOVE}
+            </button>
+          </div>
+        );
+      })}
+
+      <button
+        type="button"
+        onClick={addRow}
+        className="w-full rounded-md border border-dashed px-2 py-1.5 text-sm text-muted-foreground hover:border-ring hover:text-foreground"
+      >
+        + Adicionar condição
+      </button>
+    </>
+  );
+}

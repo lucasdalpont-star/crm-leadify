@@ -1,0 +1,79 @@
+"use client";
+import { EllipsisVertical } from "lucide-react";
+import { useRouter } from "next/navigation";
+import type React from "react";
+import { useState } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ICON_BUTTON } from "@/constants/formStyles";
+import { deleteOrgAction, deletePersonAction } from "@/features/contacts/actions";
+import { copyWithToast } from "@/lib/clipboard/copyWithToast";
+import { readCsrfToken } from "@/utils/csrfCookie";
+
+interface ContactActionsMenuProps {
+  entityType: "person" | "organization";
+  entityId: string;
+  canMerge: boolean;
+  canDelete: boolean;
+  onMerge: () => void;
+}
+
+export function ContactActionsMenu({
+  entityType,
+  entityId,
+  canMerge,
+  canDelete,
+  onMerge,
+}: ContactActionsMenuProps): React.ReactNode {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const basePath = entityType === "person" ? "/contacts/people" : "/contacts/orgs";
+
+  async function remove(): Promise<void> {
+    setPending(true);
+    const r =
+      entityType === "person"
+        ? await deletePersonAction({ id: entityId }, readCsrfToken())
+        : await deleteOrgAction({ id: entityId }, readCsrfToken());
+    setPending(false);
+    if (r.ok) router.push(basePath);
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label="Ações do contato" disabled={pending} className={ICON_BUTTON}>
+        <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuItem
+          onSelect={() => void copyWithToast(`${location.origin}${basePath}/${entityId}`)}
+        >
+          Copiar link
+        </DropdownMenuItem>
+        {canMerge && <DropdownMenuItem onSelect={onMerge}>Mesclar duplicados</DropdownMenuItem>}
+        {canDelete && (
+          <DropdownMenuItem onSelect={() => setConfirmingDelete(true)} className="text-destructive">
+            Excluir
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title="Excluir este registro?"
+        description="Esta ação não pode ser desfeita."
+        confirmLabel="Excluir"
+        destructive
+        pending={pending}
+        onConfirm={() => void remove()}
+      />
+    </DropdownMenu>
+  );
+}

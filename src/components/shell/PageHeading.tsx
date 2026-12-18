@@ -1,0 +1,61 @@
+import Link from "next/link";
+import type React from "react";
+
+export interface Crumb {
+  label: string;
+  href?: string;
+}
+
+export function PageHeading({
+  title,
+  crumbs,
+  description,
+  actions,
+}: {
+  title: string;
+  crumbs?: Crumb[];
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+}): React.ReactNode {
+  return (
+    <div className="mb-4">
+      {crumbs !== undefined && crumbs.length > 0 ? (
+        <nav aria-label="Trilha de navegação" className="mb-1">
+          <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+            {crumbs.map((crumb, i) => {
+              const isLast = i === crumbs.length - 1;
+              return (
+                <li
+                  key={`${crumb.label}-${crumb.href ?? "current"}`}
+                  className="flex items-center gap-1"
+                >
+                  {i > 0 ? (
+                    <span aria-hidden="true" className="text-muted-foreground/60">
+                      /
+                    </span>
+                  ) : null}
+                  {crumb.href !== undefined && !isLast ? (
+                    <Link href={crumb.href} className="hover:text-foreground">
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span aria-current={isLast ? "page" : undefined} className="text-foreground">
+                      {crumb.label}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      ) : null}
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-display font-[450] leading-tight tracking-tight">{title}</h1>
+        {actions}
+      </div>
+      {description !== undefined ? (
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      ) : null}
+    </div>
+  );
+}

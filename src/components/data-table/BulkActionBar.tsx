@@ -1,0 +1,32 @@
+"use client";
+import type React from "react";
+import { Button } from "@/components/ui/Button";
+
+export function BulkActionBar({
+  count,
+  onClear,
+  children,
+}: {
+  count: number;
+  onClear: () => void;
+  children: React.ReactNode;
+}): React.ReactNode {
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-accent/40 px-3 py-2">
+      <span className="text-sm font-medium">
+        {count} {count === 1 ? "selecionado" : "selecionados"}
+      </span>
+      <div className="mx-1 h-4 w-px bg-border" />
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label="Limpar seleção"
+        onClick={onClear}
+        className="ml-auto text-muted-foreground hover:text-foreground"
+      >
+        Limpar seleção
+      </Button>
+    </div>
+  );
+}

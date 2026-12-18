@@ -1,0 +1,104 @@
+"use client";
+import type React from "react";
+import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
+import { Select } from "@/components/ui/Select";
+import { ActivityTypeTab } from "@/features/activities/ActivityTypeTab";
+import { ALL_OWNERS_OPTION } from "@/features/activities/activityFilterOptions";
+import type { ContactEntity } from "@/features/contacts/engagementTimeline";
+import { cn } from "@/lib/utils";
+
+export interface EngagementFilter {
+  entity: ContactEntity;
+  monthsBack: number;
+  ownerId: string | null;
+  typeKey: string | null;
+}
+
+interface EngagementTypeOption {
+  key: string;
+  name: string;
+}
+
+const PERIOD_OPTIONS = [
+  { value: "3", label: "Últimos 3 meses" },
+  { value: "6", label: "Últimos 6 meses" },
+  { value: "12", label: "Últimos 12 meses" },
+];
+
+const ENTITY_TABS: { value: ContactEntity; label: string }[] = [
+  { value: "person", label: "Pessoas" },
+  { value: "organization", label: "Organizações" },
+];
+
+interface EngagementFiltersProps {
+  filter: EngagementFilter;
+  onChange: (f: EngagementFilter) => void;
+  owners: ComboboxOption[];
+  types: EngagementTypeOption[];
+}
+
+export function EngagementFilters({
+  filter,
+  onChange,
+  owners,
+  types,
+}: EngagementFiltersProps): React.ReactNode {
+  function patch(next: Partial<EngagementFilter>): void {
+    onChange({ ...filter, ...next });
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-md border bg-card p-0.5 text-sm">
+          {ENTITY_TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              aria-pressed={filter.entity === t.value}
+              onClick={() => patch({ entity: t.value })}
+              className={cn(
+                "rounded-sm px-2.5 py-1 transition-colors",
+                filter.entity === t.value
+                  ? "bg-accent font-medium text-accent-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <Select
+          ariaLabel="Período"
+          value={String(filter.monthsBack)}
+          onChange={(v) => patch({ monthsBack: Number(v) })}
+          options={PERIOD_OPTIONS}
+        />
+        <Combobox
+          ariaLabel="Responsável"
+          value={filter.ownerId ?? ""}
+          onChange={(v) => patch({ ownerId: v === "" ? null : v })}
+          options={[ALL_OWNERS_OPTION, ...owners]}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-1 border-b pb-2">
+        <ActivityTypeTab
+          active={filter.typeKey}
+          value={null}
+          label="Todos"
+          onSelect={(v) => patch({ typeKey: v })}
+        />
+        {types.map((t) => (
+          <ActivityTypeTab
+            key={t.key}
+            active={filter.typeKey}
+            value={t.key}
+            label={t.name}
+            icon
+            onSelect={(v) => patch({ typeKey: v })}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

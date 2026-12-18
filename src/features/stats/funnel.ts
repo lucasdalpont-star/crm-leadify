@@ -1,0 +1,75 @@
+import { sql } from "drizzle-orm";
+import type { Db } from "@/db/client";
+import { dealVisibilityClause } from "@/features/deals/visibility";
+import type { PermSetUser } from "@/features/permissions/effective";
+import { ownerFilterClause } from "@/features/stats/ownerIds";
+import type { FunnelStage, OwnerIdFilter } from "@/types/stats";
+
+function toSession(actor: PermSetUser) {
+  return {
+    userId: actor.id,
+    isAdmin: actor.type === "admin",
+    isActive: actor.isActive,
+    sessionLive: true,
+    visibilityGroupIds: Array.from(actor.groupIds),
+    managedUserIds: Array.from(actor.managedUserIds ?? []),
+  };
+}
+
+export async function funnel(
+  db: Db,
+  actor: PermSetUser,
+  pipelineId: string,
+  owners: OwnerIdFilter,
+  signal: AbortSignal,
+): Promise<FunnelStage[]> {
+  signal.throwIfAborted();
+
+  const stagesResult = await db.execute(sql`
+    SELECT id, name, "order"
+    FROM stages
+    WHERE pipeline_id = ${pipelineId}
+    ORDER BY "order" ASC
+  `);
+  signal.throwIfAborted();
+
+  const stageRows = (
+    stagesResult as unknown as { rows: Array<{ id: string; name: string; order: number }> }
+  ).rows;
+
+  if (stageRows.length === 0) return [];
+
+  const visClause = dealVisibilityClause(toSession(actor));
+  const ownerClause = ownerFilterClause(sql`d.owner_id`, owners);
+
+  const countsResult = await db.execute(sql`
+    SELECT d.stage_id AS "stageId", count(*)::int AS c
+    FROM deals d
+    JOIN pipelines p ON p.id = d.pipeline_id
+    WHERE d.pipeline_id = ${pipelineId}
+      AND d.status = 'open'
+      AND d.deleted_at IS NULL
+      AND d.archived_at IS NULL
+      ${ownerClause}
+      AND ${visClause}
+    GROUP BY d.stage_id
+  `);
+  signal.throwIfAborted();
+
+  const counts = (countsResult as unknown as { rows: Array<{ stageId: string; c: number }> }).rows;
+
+  const byStage = new Map(counts.map((r) => [r.stageId, r.c]));
+  const firstStage = stageRows[0];
+  const firstCount = firstStage !== undefined ? (byStage.get(firstStage.id) ?? 0) : 0;
+
+  return stageRows.map((s) => {
+    const reached = byStage.get(s.id) ?? 0;
+    return {
+      stageId: s.id,
+      name: s.name,
+      order: s.order,
+      reached,
+      conversion: firstCount > 0 ? reached / firstCount : 0,
+    };
+  });
+}

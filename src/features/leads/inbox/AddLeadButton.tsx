@@ -1,0 +1,68 @@
+"use client";
+import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import type React from "react";
+import { useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { STRINGS } from "@/constants/strings";
+import { AddLeadModal } from "../AddLeadModal";
+
+export interface AddLeadButtonProps {
+  baseCurrency: string;
+  canImport: boolean;
+  onCreated: () => void;
+}
+
+export function AddLeadButton({
+  baseCurrency,
+  canImport,
+  onCreated,
+}: AddLeadButtonProps): React.ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <div className="relative inline-flex">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="rounded-l-md bg-action px-3 py-1.5 text-sm font-medium text-action-foreground transition-[opacity,scale] duration-150 ease-out hover:opacity-90 active:scale-[0.96] motion-reduce:transition-opacity"
+        >
+          + Lead
+        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="Opções para adicionar lead"
+            className="rounded-r-md border-l border-action-foreground/20 bg-action px-1.5 py-1.5 text-action-foreground transition-[opacity,scale] duration-150 ease-out hover:opacity-90 active:scale-[0.96] motion-reduce:transition-opacity"
+          >
+            <ChevronDown aria-hidden="true" className="h-4 w-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-40">
+            <DropdownMenuItem onSelect={() => setOpen(true)}>Novo lead</DropdownMenuItem>
+            {canImport && (
+              <DropdownMenuItem asChild>
+                <Link href="/settings/import/new">{STRINGS.settings.importer.importLeads}</Link>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {open && (
+        <AddLeadModal
+          baseCurrency={baseCurrency}
+          onClose={() => setOpen(false)}
+          onCreated={() => {
+            onCreated();
+            setOpen(false);
+          }}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,211 @@
+import { and, eq, isNotNull } from "drizzle-orm";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import type { Db } from "@/db/client";
+import { type EnrichmentProviderRow, enrichmentProviders } from "@/db/schema/enrichment";
+import { decryptToken, encryptToken } from "@/features/email/crypto";
+import type { DbOrTx } from "@/server/realtime/channelVersions";
+import { err, ok, type Result } from "@/types/result";
+import { ENRICHMENT_PROVIDER_IDS, type ProviderId, type ProviderOutcome } from "./providers/types";
+
+const KEY_HINT_LENGTH = 4;
+const DEFAULT_CACHE_TTL_DAYS = 30;
+
+export { DEFAULT_CACHE_TTL_DAYS };
+
+export interface ProviderView {
+  provider: ProviderId;
+  enabled: boolean;
+  hasKey: boolean;
+  apiKeyHint: string | null;
+  throttledUntil: Date | null;
+  throttleReason: string | null;
+  needsAttention: boolean;
+  lastOkAt: Date | null;
+}
+
+export interface UsableProvider {
+  provider: ProviderId;
+  apiKey: string;
+  credential: Buffer;
+}
+
+const UNCONFIGURED = {
+  enabled: false,
+  hasKey: false,
+  apiKeyHint: null,
+  throttledUntil: null,
+  throttleReason: null,
+  needsAttention: false,
+  lastOkAt: null,
+} as const;
+
+function toView(row: EnrichmentProviderRow): ProviderView {
+  return {
+    provider: row.provider,
+    enabled: row.enabled,
+    hasKey: row.apiKeyEncrypted !== null,
+    apiKeyHint: row.apiKeyHint,
+    throttledUntil: row.throttledUntil,
+    throttleReason: row.throttleReason,
+    needsAttention: row.needsAttention,
+    lastOkAt: row.lastOkAt,
+  };
+}
+
+export async function listProviders(db: Db, signal: AbortSignal): Promise<ProviderView[]> {
+  signal.throwIfAborted();
+  const rows = await db.select().from(enrichmentProviders);
+  const byId = new Map(rows.map((r) => [r.provider, r]));
+  return ENRICHMENT_PROVIDER_IDS.map((provider) => {
+    const row = byId.get(provider);
+    return row === undefined ? { provider, ...UNCONFIGURED } : toView(row);
+  });
+}
+
+export async function listUsableProviders(
+  db: Db,
+  now: Date,
+  signal: AbortSignal,
+  opts: { ignoreEnabled?: boolean } = {},
+): Promise<UsableProvider[]> {
+  signal.throwIfAborted();
+  const rows =
+    opts.ignoreEnabled === true
+      ? await db.select().from(enrichmentProviders)
+      : await db.select().from(enrichmentProviders).where(eq(enrichmentProviders.enabled, true));
+
+  const usable: UsableProvider[] = [];
+  for (const row of rows) {
+    if (row.apiKeyEncrypted === null) continue;
+    if (row.throttledUntil !== null && row.throttledUntil > now) continue;
+    const decrypted = decryptToken(row.apiKeyEncrypted);
+    if (!decrypted.ok) continue;
+    usable.push({
+      provider: row.provider,
+      apiKey: decrypted.value,
+      credential: row.apiKeyEncrypted,
+    });
+  }
+  return usable;
+}
+
+export async function setProviderKey(
+  db: Db,
+  provider: ProviderId,
+  plaintext: string,
+  signal: AbortSignal,
+): Promise<void> {
+  signal.throwIfAborted();
+  const trimmed = plaintext.trim();
+  const encrypted = encryptToken(trimmed);
+  const hint = trimmed.slice(-KEY_HINT_LENGTH);
+  const fresh = {
+    apiKeyEncrypted: encrypted,
+    apiKeyHint: hint,
+    needsAttention: false,
+    throttledUntil: null,
+    throttleReason: null,
+  };
+  await db
+    .insert(enrichmentProviders)
+    .values({ provider, ...fresh })
+    .onConflictDoUpdate({ target: enrichmentProviders.provider, set: fresh });
+}
+
+export async function clearProviderKey(
+  db: Db,
+  provider: ProviderId,
+  signal: AbortSignal,
+): Promise<void> {
+  signal.throwIfAborted();
+  await db
+    .update(enrichmentProviders)
+    .set({ apiKeyEncrypted: null, apiKeyHint: null, enabled: false, needsAttention: false })
+    .where(eq(enrichmentProviders.provider, provider));
+}
+
+export async function setProviderEnabled(
+  db: Db,
+  provider: ProviderId,
+  enabled: boolean,
+  signal: AbortSignal,
+): Promise<Result<void, AppError>> {
+  signal.throwIfAborted();
+  if (enabled) {
+    const [row] = await db
+      .update(enrichmentProviders)
+      .set({ enabled: true })
+      .where(
+        and(
+          eq(enrichmentProviders.provider, provider),
+          isNotNull(enrichmentProviders.apiKeyEncrypted),
+        ),
+      )
+      .returning({ provider: enrichmentProviders.provider });
+    return row === undefined
+      ? err(new AppError(ERROR_IDS.ENRICH_NO_KEY, "provider has no API key", { provider }))
+      : ok(undefined);
+  }
+  await db
+    .insert(enrichmentProviders)
+    .values({ provider, enabled: false })
+    .onConflictDoUpdate({
+      target: enrichmentProviders.provider,
+      set: { enabled: false },
+    });
+  return ok(undefined);
+}
+
+export async function recordOutcome(
+  db: DbOrTx,
+  outcome: ProviderOutcome,
+  credential: Buffer,
+  now: Date,
+  signal: AbortSignal,
+): Promise<void> {
+  signal.throwIfAborted();
+  const patch = patchFor(outcome, now);
+  if (patch === null) return;
+  await db
+    .update(enrichmentProviders)
+    .set(patch)
+    .where(
+      and(
+        eq(enrichmentProviders.provider, outcome.provider),
+        eq(enrichmentProviders.apiKeyEncrypted, credential),
+      ),
+    );
+}
+
+type ProviderPatch = Partial<typeof enrichmentProviders.$inferInsert>;
+
+function patchFor(outcome: ProviderOutcome, now: Date): ProviderPatch | null {
+  switch (outcome.kind) {
+    case "ok":
+    case "no_match": {
+      const patch: ProviderPatch = { lastOkAt: now, needsAttention: false };
+      if (outcome.retryAfterIso !== undefined) {
+        patch.throttledUntil = new Date(outcome.retryAfterIso);
+        patch.throttleReason = "throttled";
+      }
+      return patch;
+    }
+    case "auth":
+      return { needsAttention: true };
+    case "not_entitled":
+      return { needsAttention: false };
+    case "throttled":
+    case "quota":
+      return {
+        throttledUntil:
+          outcome.retryAfterIso !== undefined ? new Date(outcome.retryAfterIso) : null,
+        throttleReason: outcome.kind,
+      };
+    case "timeout":
+    case "provider_error":
+    case "skipped":
+    case "unsupported":
+    case "key_unreadable":
+      return null;
+  }
+}

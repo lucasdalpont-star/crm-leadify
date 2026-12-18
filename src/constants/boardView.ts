@@ -1,0 +1,1 @@
+export const BOARD_VIEW_PERSIST_DEBOUNCE_MS = 500;

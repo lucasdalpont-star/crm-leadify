@@ -1,0 +1,91 @@
+"use client";
+
+import { useState } from "react";
+import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { Button } from "@/components/ui/Button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/Input";
+import { createTemplateAction } from "@/features/email/authoringActions";
+import { trpc } from "@/lib/trpc-client";
+import { readCsrfToken } from "@/utils/csrfCookie";
+
+interface SaveAsTemplateDialogProps {
+  subject: string;
+  bodyHtml: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function SaveAsTemplateDialog({
+  subject,
+  bodyHtml,
+  open: openProp,
+  onOpenChange,
+}: SaveAsTemplateDialogProps): React.ReactNode {
+  const reportError = useActionError();
+  const utils = trpc.useUtils();
+  const controlled = openProp !== undefined;
+  const [openState, setOpenState] = useState(false);
+  const open = controlled ? openProp : openState;
+  const setOpen = (next: boolean): void => {
+    if (controlled) onOpenChange?.(next);
+    else setOpenState(next);
+  };
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const canSave = name.trim().length > 0 && !saving;
+
+  async function save(): Promise<void> {
+    setSaving(true);
+    const res = await createTemplateAction(readCsrfToken(), {
+      name,
+      subject,
+      bodyHtml,
+      isShared: false,
+    });
+    setSaving(false);
+    if (res.ok) {
+      setName("");
+      setOpen(false);
+      void utils.email.templates.list.invalidate();
+      return;
+    }
+    reportError(res.error);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      {!controlled && (
+        <DialogTrigger asChild>
+          <Button type="button" variant="outline" size="sm">
+            Salvar como modelo
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Salvar como modelo</DialogTitle>
+        </DialogHeader>
+        <Input
+          aria-label="Nome do modelo"
+          placeholder="Nome do modelo"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <DialogFooter>
+          <Button type="button" disabled={!canSave} onClick={() => void save()}>
+            Salvar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

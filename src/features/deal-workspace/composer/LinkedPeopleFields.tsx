@@ -1,0 +1,62 @@
+"use client";
+import type React from "react";
+import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
+import { MultiCombobox } from "@/components/ui/MultiCombobox";
+
+interface Owner {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
+interface ParticipantOption {
+  id: string;
+  name: string;
+}
+
+export function OwnerField({
+  owners,
+  ownerId,
+  onOwner,
+}: {
+  owners: Owner[];
+  ownerId: string;
+  onOwner: (id: string) => void;
+}): React.ReactNode {
+  return (
+    <Combobox
+      ariaLabel="Responsável"
+      value={ownerId}
+      onChange={onOwner}
+      options={[
+        { value: "", label: "Eu" },
+        ...owners.map<ComboboxOption>((u) => ({
+          value: u.id,
+          label: u.name,
+          avatarName: u.name,
+          avatarUrl: u.avatarUrl ?? null,
+        })),
+      ]}
+    />
+  );
+}
+
+export function GuestsField({
+  participantOptions,
+  participants,
+  onParticipants,
+}: {
+  participantOptions: ParticipantOption[];
+  participants: string[];
+  onParticipants: (ids: string[]) => void;
+}): React.ReactNode {
+  return (
+    <MultiCombobox
+      ariaLabel="Participantes"
+      values={participants}
+      onChange={onParticipants}
+      options={participantOptions.map((p) => ({ value: p.id, label: p.name }))}
+      placeholder="Adicionar convidados"
+    />
+  );
+}

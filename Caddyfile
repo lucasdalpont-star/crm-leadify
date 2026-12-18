@@ -1,0 +1,95 @@
+# Auto-HTTPS reverse proxy for the single-box deploy. APP_DOMAIN / ACME_EMAIL come from the
+# environment (compose passes them from .env). Caddy provisions and renews the Let's Encrypt
+# certificate for APP_DOMAIN automatically.
+#
+# Security headers split across two layers: the app's own headers (CSP frame-ancestors,
+# X-Frame-Options, nosniff, Referrer-Policy) come from next.config.ts so they apply in dev and
+# in any non-Caddy deploy too. HSTS lives HERE because only the TLS terminator knows the
+# response actually went out over HTTPS; emitting it from Next would also stamp it on plain-http
+# local dev. Pinned by Caddyfile.test.ts.
+{$APP_DOMAIN} {
+	tls {$ACME_EMAIL}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Caddy's default. Restated so a scanner report reads the same as this file.
+		-Server
+	}
+
+	request_body {
+		max_size 80MB
+	}
+
+	# WebSocket server on the same domain under /_ws, so there is one DNS record and one cert.
+	# The WS server binds a port and does not route on path, so proxy straight through (the
+	# upgrade and ?ticket= query are preserved). Browser connects to wss://<domain>/_ws.
+	@ws path /_ws*
+	reverse_proxy @ws ws:8080
+
+	# Everything else is the Next.js app.
+	reverse_proxy app:3000
+
+	handle_errors 502 503 504 {
+		header Cache-Control "no-store"
+		header Retry-After "5"
+		@navigation header Accept *text/html*
+		handle @navigation {
+			header Content-Type "text/html; charset=utf-8"
+			respond <<HTML
+				<!DOCTYPE html>
+				<html lang="en">
+				<head>
+				<meta charset="utf-8">
+				<meta name="viewport" content="width=device-width, initial-scale=1">
+				<meta http-equiv="refresh" content="30">
+				<title>Back in a moment</title>
+				<style>
+				html { color-scheme: dark light; }
+				body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #131313; color: #f5f5f5; font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+				main { max-width: 34rem; padding: 2rem; text-align: center; }
+				h1 { margin: 0 0 0.75rem; font-size: 1.75rem; font-weight: 700; }
+				p { margin: 0; color: #c7c7c7; font-size: 1.125rem; }
+				@media (prefers-color-scheme: light) { body { background: #ffffff; color: #111111; } p { color: #4b4b4b; } }
+				</style>
+				</head>
+				<body>
+				<main>
+				<h1>Back in a moment</h1>
+				<p>The workspace is restarting, usually for an update. This page reloads by itself, and your saved work is safe.</p>
+				</main>
+				<script>
+				(function poll() {
+				  setTimeout(function () {
+				    fetch("/api/health", { cache: "no-store" }).then(function (r) {
+				      var type = r.headers.get("content-type") || "";
+				      if (r.status < 500 || type.indexOf("json") !== -1) location.reload(); else poll();
+				    }, poll);
+				  }, 3000);
+				})();
+				</script>
+				</body>
+				</html>
+				HTML 503
+		}
+		respond 503
+	}
+}
+
+s3.{$APP_DOMAIN} {
+	tls {$ACME_EMAIL}
+
+	# This host serves user-uploaded bytes from a sibling origin of the app. Session cookies are
+	# host-only, so a stored HTML object cannot read them, but it could still render as a
+	# convincing phishing page on a subdomain of the real product, and a mislabeled object could
+	# be sniffed into text/html. nosniff stops the sniffing; the CSP sandbox (no allow-scripts,
+	# no allow-same-origin) makes anything that does render inert; frame-ancestors keeps it out
+	# of an iframe on someone else's page.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Content-Security-Policy "sandbox; default-src 'none'; frame-ancestors 'none'"
+		-Server
+	}
+
+	reverse_proxy garage:3900
+}

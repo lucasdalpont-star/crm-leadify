@@ -1,0 +1,89 @@
+import { z } from "zod";
+import { isDateConditionValue } from "@/constants/dateFilterPresets";
+import { FILTER_OP_KEYS, VALUELESS_OPS } from "@/constants/filterOps";
+
+export interface ConditionFieldConfig {
+  fields: readonly string[];
+  opsByField: Record<string, readonly string[]>;
+  numericFields: readonly string[];
+  dateFields?: readonly string[];
+  arrayFields?: readonly string[];
+}
+
+export const conditionValue = z.union([z.string(), z.number(), z.array(z.string())]);
+export type ConditionValue = z.infer<typeof conditionValue>;
+
+const CONDITION_COMBINATORS = ["and", "or"] as const;
+export type ConditionCombinator = (typeof CONDITION_COMBINATORS)[number];
+
+function issue(ctx: z.RefinementCtx, message: string, path: string): void {
+  ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [path] });
+}
+
+function refineArrayValue(field: string, value: ConditionValue, ctx: z.RefinementCtx): void {
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      issue(ctx, `field "${field}" needs at least one value`, "value");
+      return;
+    }
+    if (value.some((v) => v.trim() === "")) {
+      issue(ctx, `field "${field}" needs non-empty values`, "value");
+    }
+    return;
+  }
+  if (typeof value !== "string" || value.trim() === "") {
+    issue(ctx, `field "${field}" needs a non-empty value`, "value");
+  }
+}
+
+export function refineCondition(
+  c: { field: string; op: string; value?: ConditionValue },
+  ctx: z.RefinementCtx,
+  config: ConditionFieldConfig,
+): void {
+  if (!(config.opsByField[c.field] ?? []).includes(c.op)) {
+    issue(ctx, `operator "${c.op}" is not valid for field "${c.field}"`, "op");
+  }
+  if (VALUELESS_OPS.has(c.op)) return;
+  if (c.value === undefined) {
+    issue(ctx, `operator "${c.op}" needs a value`, "value");
+    return;
+  }
+  if (config.arrayFields?.includes(c.field) === true) {
+    if (Array.isArray(c.value) && c.op !== "eq" && c.op !== "neq") {
+      issue(ctx, `operator "${c.op}" does not take a list of values`, "value");
+      return;
+    }
+    refineArrayValue(c.field, c.value, ctx);
+    return;
+  }
+  if (Array.isArray(c.value)) {
+    issue(ctx, `field "${c.field}" takes a single value`, "value");
+    return;
+  }
+  if (config.numericFields.includes(c.field) && !Number.isFinite(Number(c.value))) {
+    issue(ctx, `field "${c.field}" needs a numeric value`, "value");
+  }
+  if (config.dateFields?.includes(c.field) === true && !isDateConditionValue(String(c.value))) {
+    issue(ctx, `field "${c.field}" needs a date value or a relative period`, "value");
+  }
+}
+
+function buildConditionSchema(config: ConditionFieldConfig) {
+  return z
+    .object({
+      field: z.enum(config.fields as unknown as [string, ...string[]]),
+      op: z.enum(FILTER_OP_KEYS),
+      value: conditionValue.optional(),
+    })
+    .superRefine((c, ctx) => {
+      refineCondition(c, ctx, config);
+    });
+}
+
+export function buildFilterSchema(config: ConditionFieldConfig) {
+  return z.object({
+    combinator: z.enum(CONDITION_COMBINATORS).default("and"),
+    conditions: z.array(buildConditionSchema(config)).max(20),
+  });
+}

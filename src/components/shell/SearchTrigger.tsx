@@ -1,0 +1,18 @@
+"use client";
+import { Button } from "@/components/ui/Button";
+import { STRINGS } from "@/constants/strings";
+import { OPEN_SEARCH_EVENT } from "@/features/search/ui/events";
+
+export function SearchTrigger() {
+  return (
+    <Button
+      variant="outline"
+      static
+      aria-label="Abrir busca"
+      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT))}
+      className="w-full max-w-md justify-start truncate bg-background text-left font-normal text-muted-foreground"
+    >
+      {STRINGS.search.placeholder}
+    </Button>
+  );
+}

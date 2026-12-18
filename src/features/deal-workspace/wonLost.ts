@@ -1,0 +1,199 @@
+import { and, eq, ne } from "drizzle-orm";
+import type { z } from "zod";
+import { BOARD_EVENT, dealChannel, dealMovedChannel } from "@/constants/boardChannels";
+import { CHANGE_FIELD_STATUS } from "@/constants/changeLogFields";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import type { Db } from "@/db/client";
+import { deals } from "@/db/schema";
+import type { Deal } from "@/db/schema/deals";
+import { recordChange } from "@/features/collaboration/changeLog";
+import { loadEditableDeal } from "@/features/deals/dealAuth";
+import { resolveLostReason } from "@/features/deals/lostReasonPolicy";
+import type { PermSetUser } from "@/features/permissions/effective";
+import { publishBoardEvent } from "@/server/realtime/events";
+import { ok, type Result } from "@/types/result";
+import type { markLostInput } from "./dealCloseSchemas";
+import { lostStatusValue } from "./lostStatusValue";
+
+export async function markWon(
+  db: Db,
+  actor: PermSetUser,
+  dealId: string,
+  signal: AbortSignal,
+): Promise<Result<Deal, AppError>> {
+  return db.transaction(async (tx) => {
+    const editable = await loadEditableDeal(tx, actor, dealId, signal);
+    if (editable.ok === false) return editable;
+
+    const current = editable.value.deal;
+    const oldStatus = current.status;
+    if (oldStatus === "won") return ok(current);
+
+    const [row] = await tx
+      .update(deals)
+      .set({
+        status: "won",
+        wonTime: new Date(),
+        lostTime: null,
+        lostReason: null,
+        lostReasonId: null,
+      })
+      .where(and(eq(deals.id, dealId), ne(deals.status, "won")))
+      .returning();
+    if (row === undefined) return ok(current);
+
+    await recordChange(
+      tx,
+      {
+        entityType: "deal",
+        entityId: dealId,
+        field: "status",
+        oldValue: oldStatus,
+        newValue: "won",
+        actorId: actor.id,
+      },
+      signal,
+    );
+
+    await publishBoardEvent(
+      tx,
+      {
+        channel: dealChannel(dealId),
+        type: BOARD_EVENT.dealUpdated,
+        actorId: actor.id,
+        data: { dealId },
+      },
+      signal,
+    );
+
+    return ok(row);
+  });
+}
+
+export async function reopenDeal(
+  db: Db,
+  actor: PermSetUser,
+  dealId: string,
+  signal: AbortSignal,
+): Promise<Result<Deal, AppError>> {
+  return db.transaction(async (tx) => {
+    const editable = await loadEditableDeal(tx, actor, dealId, signal);
+    if (editable.ok === false) return editable;
+
+    const oldStatus = editable.value.deal.status;
+
+    const [row] = await tx
+      .update(deals)
+      .set({ status: "open", wonTime: null, lostTime: null, lostReason: null, lostReasonId: null })
+      .where(eq(deals.id, dealId))
+      .returning();
+
+    if (row === undefined) {
+      throw new AppError(
+        ERROR_IDS.DB_INVARIANT,
+        "reopenDeal: UPDATE RETURNING produced undefined",
+        {
+          dealId,
+        },
+      );
+    }
+
+    await recordChange(
+      tx,
+      {
+        entityType: "deal",
+        entityId: dealId,
+        field: "status",
+        oldValue: oldStatus,
+        newValue: "open",
+        actorId: actor.id,
+      },
+      signal,
+    );
+
+    await publishBoardEvent(
+      tx,
+      {
+        channel: dealChannel(dealId),
+        type: BOARD_EVENT.dealUpdated,
+        actorId: actor.id,
+        data: { dealId },
+      },
+      signal,
+    );
+
+    await publishBoardEvent(
+      tx,
+      {
+        channel: dealMovedChannel(row.pipelineId),
+        type: BOARD_EVENT.dealUpdated,
+        actorId: actor.id,
+        data: { dealId, pipelineId: row.pipelineId },
+      },
+      signal,
+    );
+
+    return ok(row);
+  });
+}
+
+export type MarkLostReasonInput = Omit<z.infer<typeof markLostInput>, "dealId">;
+
+export async function markLost(
+  db: Db,
+  actor: PermSetUser,
+  dealId: string,
+  input: MarkLostReasonInput,
+  signal: AbortSignal,
+): Promise<Result<Deal, AppError>> {
+  return db.transaction(async (tx) => {
+    const editable = await loadEditableDeal(tx, actor, dealId, signal);
+    if (editable.ok === false) return editable;
+
+    const oldStatus = editable.value.deal.status;
+
+    const resolved = await resolveLostReason(tx, { lostReasonId: input.lostReasonId }, signal);
+    if (resolved.ok === false) return resolved;
+    const reasonName = resolved.value?.name ?? null;
+    if (oldStatus === "lost") return ok(editable.value.deal);
+
+    const [row] = await tx
+      .update(deals)
+      .set({
+        status: "lost",
+        lostTime: new Date(),
+        wonTime: null,
+        lostReasonId: input.lostReasonId,
+        lostReason: input.lostReason,
+      })
+      .where(and(eq(deals.id, dealId), ne(deals.status, "lost")))
+      .returning();
+    if (row === undefined) return ok(editable.value.deal);
+
+    await recordChange(
+      tx,
+      {
+        entityType: "deal",
+        entityId: dealId,
+        field: CHANGE_FIELD_STATUS,
+        oldValue: oldStatus,
+        newValue: lostStatusValue(reasonName, input.lostReason),
+        actorId: actor.id,
+      },
+      signal,
+    );
+
+    await publishBoardEvent(
+      tx,
+      {
+        channel: dealChannel(dealId),
+        type: BOARD_EVENT.dealUpdated,
+        actorId: actor.id,
+        data: { dealId },
+      },
+      signal,
+    );
+
+    return ok(row);
+  });
+}

@@ -1,0 +1,110 @@
+"use client";
+import type React from "react";
+import { Input } from "@/components/ui/Input";
+import { Select, type SelectOption } from "@/components/ui/Select";
+import { contactPointLabelText, EMAIL_LABELS, PHONE_LABELS } from "@/constants/contactPointLabels";
+import { MAX_EMAIL_LEN, MAX_PHONE_LEN } from "@/features/contacts/fieldBounds";
+
+export interface ContactPoint {
+  label: string;
+  value: string;
+  primary?: boolean;
+}
+
+interface AddDealPersonColumnProps {
+  disabled: boolean;
+  phones: ContactPoint[];
+  emails: ContactPoint[];
+  onPhones: (next: ContactPoint[]) => void;
+  onEmails: (next: ContactPoint[]) => void;
+}
+
+export function AddDealPersonColumn({
+  disabled,
+  phones,
+  emails,
+  onPhones,
+  onEmails,
+}: AddDealPersonColumnProps): React.ReactNode {
+  return (
+    <div className="flex flex-col gap-4">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Pessoa
+      </h3>
+
+      <ContactRows
+        kind="Phone"
+        labels={PHONE_LABELS}
+        rows={phones}
+        disabled={disabled}
+        onChange={onPhones}
+      />
+      <ContactRows
+        kind="Email"
+        labels={EMAIL_LABELS}
+        rows={emails}
+        disabled={disabled}
+        onChange={onEmails}
+      />
+    </div>
+  );
+}
+
+function ContactRows({
+  kind,
+  labels,
+  rows,
+  disabled,
+  onChange,
+}: {
+  kind: "Phone" | "Email";
+  labels: readonly string[];
+  rows: ContactPoint[];
+  disabled: boolean;
+  onChange: (next: ContactPoint[]) => void;
+}): React.ReactNode {
+  function update(idx: number, patch: Partial<ContactPoint>): void {
+    onChange(rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  }
+  return (
+    <div className="text-sm">
+      <span className="mb-1 block font-medium">{kind === "Phone" ? "Telefone" : "E-mail"}</span>
+      <div className="flex flex-col gap-2">
+        {rows.map((row, idx) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: positional contact rows
+          <div key={idx} className="flex items-center gap-2">
+            <Input
+              aria-label={`${kind === "Phone" ? "Telefone" : "E-mail"} ${idx + 1}`}
+              type={kind === "Phone" ? "tel" : "email"}
+              maxLength={kind === "Phone" ? MAX_PHONE_LEN : MAX_EMAIL_LEN}
+              disabled={disabled}
+              value={row.value}
+              onChange={(e) => update(idx, { value: e.target.value })}
+              placeholder={kind === "Phone" ? "(11) 91234-5678" : "nome@empresa.com"}
+              className="min-w-0 flex-1 disabled:bg-muted disabled:opacity-60"
+            />
+            <div className={disabled ? "pointer-events-none opacity-60" : undefined}>
+              <Select
+                ariaLabel={`Tipo de ${kind === "Phone" ? "telefone" : "e-mail"} ${idx + 1}`}
+                value={row.label}
+                onChange={(v) => update(idx, { label: v })}
+                options={labels.map<SelectOption>((l) => ({
+                  value: l,
+                  label: contactPointLabelText(l),
+                }))}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange([...rows, { label: labels[0] ?? "Work", value: "" }])}
+        className="mt-2 text-sm font-medium text-primary hover:underline disabled:opacity-40"
+      >
+        + Adicionar {kind === "Phone" ? "telefone" : "e-mail"}
+      </button>
+    </div>
+  );
+}

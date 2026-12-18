@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import { cache } from "react";
+import { STRINGS } from "@/constants/strings";
+import { DealListClient } from "@/features/deals/DealListClient";
+import { loadDealListPageData } from "@/features/deals/dealListPageData";
+import { entityTitle } from "@/features/navigation/pageTitle";
+import { resolveVisiblePipeline } from "@/features/navigation/resolvePipeline";
+import { canManagePipelines } from "@/features/pipelines/canManagePipelines";
+import { createContext } from "@/server/trpc/context";
+import { createCaller } from "@/server/trpc/root";
+
+const load = cache(async () => {
+  const ctx = await createContext();
+  if (ctx.actor === null) {
+    return { kind: "unauth" as const };
+  }
+  const pipelines = await createCaller(ctx).pipeline.list();
+  return { kind: "ok" as const, ctx, pipelines };
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const loaded = await load();
+  const name = loaded.kind === "ok" ? loaded.pipelines.find((p) => p.id === id)?.name : undefined;
+  return { title: entityTitle(name, STRINGS.titles.dealList) };
+}
+
+export default async function PipelineArchivedPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<React.ReactNode> {
+  const { id } = await params;
+  const loaded = await load();
+  if (loaded.kind === "unauth") {
+    return <main>Não autorizado</main>;
+  }
+  const { ctx, pipelines } = loaded;
+  if (ctx.actor === null) return <main>Não autorizado</main>;
+
+  const pipeline = resolveVisiblePipeline(pipelines, id);
+
+  const { list, prefs, customFieldDefs, baseCurrency, initialView, unfilteredTotal } =
+    await loadDealListPageData({ ...ctx, actor: ctx.actor }, { pipelineId: id, archived: true });
+  const stages = pipeline.stages.map((s) => ({ id: s.id, name: s.name }));
+  const pipelineOptions = pipelines.map((p) => ({
+    id: p.id,
+    name: p.name,
+    stages: p.stages.map((s) => ({ id: s.id, name: s.name })),
+  }));
+
+  return (
+    <main aria-label={`Negócios arquivados ${pipeline.name}`} className="h-full">
+      <DealListClient
+        variant="archived"
+        initial={{
+          pipelineId: id,
+          rows: list.rows.map((r) => ({ ...r, updatedAt: r.updatedAt.toISOString() })),
+          total: list.total,
+          totalValue: list.totalValue,
+          stages,
+          pipelines: pipelineOptions,
+          initialColumns: prefs.ui.dealsListView,
+          customFieldDefs,
+          refLabels: list.refLabels,
+          baseCurrency,
+          canManagePipelines: canManagePipelines(ctx.actor),
+          initialView,
+          unfilteredTotal,
+        }}
+      />
+    </main>
+  );
+}
