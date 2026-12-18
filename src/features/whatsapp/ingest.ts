@@ -99,6 +99,7 @@ export async function ingestMessages(
 ): Promise<IngestResult> {
   const result: IngestResult = { mediaJobs: [], conversationsToLink: [] };
   for (const message of messages) {
+    if (message.isGroup) continue;
     const conversation = await upsertConversation(db, account, message, signal);
     const messageId = await insertMessage(db, conversation.id, message, signal);
     if (messageId === null) continue;

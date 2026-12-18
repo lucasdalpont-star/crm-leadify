@@ -79,6 +79,7 @@ export async function listWhatsAppAccountsForActor(
     FROM whatsapp_accounts a
     JOIN whatsapp_account_members m ON m.account_id = a.id AND m.user_id = ${actorId}::uuid
     LEFT JOIN whatsapp_conversations c ON c.account_id = a.id AND c.archived_at IS NULL
+      AND c.is_group = false
     GROUP BY a.id ORDER BY lower(a.display_name), a.id`);
   signal.throwIfAborted();
   return (
@@ -131,7 +132,7 @@ export async function listWhatsAppConversations(
       : sql`(c.last_message_at, c.id) < (${cursor.value.at}::timestamptz, ${cursor.value.id}::uuid)`;
   const rows = await db.execute(sql`SELECT ${conversationColumns} ${conversationJoins}
     WHERE ${memberOf(args.actorId, sql`c.account_id`)} AND ${scope}
-      AND c.last_message_at IS NOT NULL AND ${viewPredicate(args.view, args.actorId)} AND ${after}
+      AND c.is_group = false AND c.last_message_at IS NOT NULL AND ${viewPredicate(args.view, args.actorId)} AND ${after}
     ORDER BY c.last_message_at DESC, c.id DESC LIMIT ${WHATSAPP_LIST_PAGE_SIZE + 1}`);
   signal.throwIfAborted();
   const page = rows.rows as unknown as ConversationSqlRow[];

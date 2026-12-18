@@ -125,7 +125,7 @@ export async function whatsAppUnreadCount(
     args.accountId === undefined ? sql`true` : sql`c.account_id = ${args.accountId}::uuid`;
   const rows = await db.execute(sql`SELECT count(*)::int AS count FROM whatsapp_conversations c
     WHERE ${memberOf(args.actorId, sql`c.account_id`)} AND ${scope}
-      AND c.archived_at IS NULL AND c.unread_count > 0`);
+      AND c.is_group = false AND c.archived_at IS NULL AND c.unread_count > 0`);
   signal.throwIfAborted();
   return (rows.rows[0] as { count: number }).count;
 }
