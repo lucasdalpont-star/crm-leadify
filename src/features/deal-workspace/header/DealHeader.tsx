@@ -1,4 +1,6 @@
 "use client";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import type React from "react";
 import { Badge } from "@/components/ui/Badge";
 import type { DealBlockId } from "@/constants/dealBlocks";
@@ -54,6 +56,13 @@ export function DealHeader({
     <div className="mb-4">
       <div className="mb-3 flex items-start justify-between gap-4">
         <div className="min-w-0">
+          <Link
+            href={`/pipeline/${deal.pipelineId}`}
+            className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Voltar ao funil
+          </Link>
           <EditableTitle
             dealId={deal.id}
             title={deal.title}
