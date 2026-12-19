@@ -1,5 +1,5 @@
-import { BulkNewCampaign } from "@/features/whatsapp/ui/bulk/BulkNewCampaign";
+import { notFound } from "next/navigation";
 
 export default function WhatsAppBulkNewPage(): React.ReactNode {
-  return <BulkNewCampaign />;
+  notFound();
 }

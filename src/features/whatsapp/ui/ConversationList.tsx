@@ -8,7 +8,6 @@ import { trpc } from "@/lib/trpc-client";
 import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { cn } from "@/lib/utils";
 import type { WhatsAppAccountSummary, WhatsAppListView } from "../types";
-import { BULK_PATH, BULK_STRINGS } from "./bulk/bulkStrings";
 import { ConversationRow } from "./ConversationRow";
 import { waListHref } from "./routes";
 import { WA_STRINGS } from "./strings";
@@ -96,12 +95,6 @@ export function ConversationList({
           />
         )}
         <ViewTabs accountId={accountId} view={view} />
-        <Link
-          href={BULK_PATH}
-          className="block rounded-md px-2.5 py-1.5 text-sm text-primary hover:bg-accent"
-        >
-          {BULK_STRINGS.link}
-        </Link>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {q.isPending ? (
