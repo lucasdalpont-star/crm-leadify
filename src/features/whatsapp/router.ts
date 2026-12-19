@@ -19,6 +19,7 @@ import {
   whatsAppAccountStatus,
 } from "./admin";
 import { listAdminAccounts, publicAdminAccount } from "./adminReads";
+import { makeBulkRouter } from "./bulk/router";
 import {
   getDealWhatsAppMessages,
   listDealWhatsAppConversations,
@@ -139,6 +140,7 @@ export function makeWhatsAppRouter(enabled: () => boolean = isWhatsAppEnabled) {
       );
 
   return router({
+    bulk: makeBulkRouter(enabled),
     enabled: protectedProcedure.query(() => enabled()),
     accounts: protectedProcedure.query(({ ctx }) =>
       enabled() ? listWhatsAppAccountsForActor(ctx.db, ctx.actor.id, READ_SIGNAL()) : [],

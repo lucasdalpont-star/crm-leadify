@@ -5,6 +5,8 @@ import {
   type WhatsAppAccountStatus,
 } from "@/constants/whatsapp";
 import type { Db } from "@/db/client";
+import { isOptOutText } from "./bulk/optout";
+import { registerOptOut } from "./bulk/store";
 import { publishWhatsAppAccountUpdated, publishWhatsAppConversationUpdated } from "./events";
 import { adoptWhatsAppName } from "./linking";
 import type { MediaJob } from "./media";
@@ -111,6 +113,11 @@ function mediaJobFor(
   };
 }
 
+async function applyOptOut(db: Db, message: ParsedMessage, signal: AbortSignal): Promise<void> {
+  if (message.fromMe || message.type !== "text" || message.contactPhone === null) return;
+  if (isOptOutText(message.text)) await registerOptOut(db, message.contactPhone, signal);
+}
+
 async function ingestOne(
   db: Db,
   account: IngestAccount,
@@ -124,6 +131,7 @@ async function ingestOne(
   if (message.pushName !== null && !message.fromMe)
     await adoptWhatsAppName(db, conversation.id, message.pushName, signal);
   if (message.type !== "reaction") await touchConversation(db, conversation.id, message, signal);
+  await applyOptOut(db, message, signal);
   await publishWhatsAppConversationUpdated(db, conversation.id, null, signal);
   if (message.hasMedia)
     result.mediaJobs.push(mediaJobFor(account, conversation.id, messageId, message));

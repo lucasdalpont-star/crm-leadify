@@ -50,4 +50,5 @@ export * from "./stages";
 export * from "./system";
 export * from "./userPreferences";
 export * from "./whatsapp";
+export * from "./whatsappBulk";
 export * from "./xDms";
