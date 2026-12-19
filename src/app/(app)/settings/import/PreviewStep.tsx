@@ -14,6 +14,37 @@ export interface PreviewStepProps {
   onBack: () => void;
 }
 
+const OUTCOME_ROWS = [
+  ["create", IMP.outcomeCreate],
+  ["update", IMP.outcomeUpdate],
+  ["skip", IMP.outcomeSkip],
+  ["conflict", IMP.outcomeConflict],
+] as const;
+
+function OutcomeSummary({
+  loading,
+  counts,
+}: {
+  loading: boolean;
+  counts: { create: number; update: number; skip: number; conflict: number } | undefined;
+}): React.ReactNode {
+  if (loading) return <p className="text-sm text-muted-foreground">{IMP.outcomeLoading}</p>;
+  if (counts === undefined) return null;
+  return (
+    <div className="space-y-1.5" data-testid="import-outcome">
+      <h2 className="text-sm font-medium">{IMP.outcomeTitle}</h2>
+      <ul className="space-y-0.5 text-sm tabular-nums">
+        {OUTCOME_ROWS.filter(([key]) => counts[key] > 0).map(([key, text]) => (
+          <li key={key}>{text(counts[key])}</li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        {IMP.outcomeHintContacts} {IMP.outcomeHintRecords}
+      </p>
+    </div>
+  );
+}
+
 export function PreviewStep({
   batchId,
   validation,
@@ -23,6 +54,7 @@ export function PreviewStep({
 }: PreviewStepProps): React.ReactNode {
   const rows = trpc.import.listRows.useQuery({ batchId }).data ?? [];
   const invalid = rows.filter((r) => r.status === "invalid");
+  const outcome = trpc.import.previewOutcome.useQuery({ batchId });
 
   return (
     <section className="space-y-5">
@@ -36,6 +68,8 @@ export function PreviewStep({
           </span>
         )}
       </div>
+
+      <OutcomeSummary loading={outcome.isLoading} counts={outcome.data} />
 
       {invalid.length > 0 && (
         <div className="space-y-1.5">

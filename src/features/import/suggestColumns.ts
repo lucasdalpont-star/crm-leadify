@@ -1,5 +1,6 @@
 import type { ImportSource } from "@/constants/importSources";
 import type { CustomFieldDef } from "@/types/customFields";
+import { csvSynonymFor } from "./csvSynonyms";
 import type { EligibleField } from "./eligibleFields";
 import { type MappableEntity, primaryEntityOf, qualifiedFieldLabel } from "./importFields";
 import { PIPEDRIVE_HEADER_PREFIX_ENTITIES, PIPEDRIVE_SYNONYMS } from "./pipedriveSynonyms";
@@ -62,6 +63,17 @@ export function suggestColumns(
     };
   }
 
+  function fromCsvSynonym({ text, prefix }: ParsedHeader): Match | null {
+    if (source !== "csv" || prefix !== undefined) return null;
+    const hit = csvSynonymFor(target, text);
+    if (hit === undefined || !offered.has(`${hit.entity}:${hit.field}`)) return null;
+    return {
+      slot: `${hit.entity}:${hit.field}`,
+      choice: standardChoice(hit.entity, hit.field),
+      fallback: false,
+    };
+  }
+
   function fromLabel({ text, prefix }: ParsedHeader): Match | null {
     const hit = eligible.find((f) => {
       if (prefix !== undefined && f.entity !== prefix) return false;
@@ -94,7 +106,7 @@ export function suggestColumns(
     if (parsed.prefix === null) return null;
     const synonym = fromSynonym(parsed);
     if (synonym === "hidden") return null;
-    const match = synonym ?? fromLabel(parsed) ?? fromCustom(parsed);
+    const match = synonym ?? fromLabel(parsed) ?? fromCustom(parsed) ?? fromCsvSynonym(parsed);
     return match === null ? null : { match };
   }
 

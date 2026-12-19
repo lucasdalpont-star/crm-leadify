@@ -23,6 +23,7 @@ import {
   valueToChoice,
   withCreateFieldOption,
 } from "./columnOptions";
+import { type PipelineChoice, PlacementOptions } from "./PlacementOptions";
 import { StageOptions } from "./StageOptions";
 
 export type { HiddenBuiltinsMap };
@@ -39,6 +40,7 @@ export interface MapStepProps {
   onContinue: () => void;
   canCreateFields?: boolean;
   onFieldCreated?: (def: CustomFieldDef) => void;
+  pipelines?: readonly PipelineChoice[];
 }
 
 export function MapStep({
@@ -50,6 +52,7 @@ export function MapStep({
   onContinue,
   canCreateFields = false,
   onFieldCreated,
+  pipelines = [],
 }: MapStepProps): React.ReactNode {
   const [creatingFor, setCreatingFor] = useState<string | null>(null);
   const complete = isMappingComplete(state, state.source);
@@ -134,6 +137,10 @@ export function MapStep({
             ))}
           </RadioGroup>
         </fieldset>
+      )}
+
+      {state.source === "csv" && state.target === "deal" && (
+        <PlacementOptions state={state} dispatch={dispatch} pipelines={pipelines} />
       )}
 
       {state.source === "pipedrive" && state.target === "deal" && (

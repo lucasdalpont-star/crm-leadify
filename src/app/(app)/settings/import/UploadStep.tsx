@@ -10,6 +10,7 @@ import type { ImportTarget, WizardAction, WizardState } from "@/features/import/
 import { cn } from "@/lib/utils";
 import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
+import { TemplateDownload } from "./TemplateDownload";
 
 const IMP = STRINGS.settings.importer;
 const TARGETS: { value: ImportTarget; label: string }[] = [
@@ -182,6 +183,8 @@ export function UploadStep({ state, dispatch, busy, onError }: UploadStepProps):
           />
         </label>
       </div>
+
+      {state.source === "csv" && <TemplateDownload target={state.target} />}
 
       {uploading && <p className="text-sm text-muted-foreground">{IMP.importing}</p>}
       {fileError !== null && <p className="text-sm text-red-600">{fileError}</p>}

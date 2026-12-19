@@ -8,6 +8,7 @@ import { unwrap } from "@/server/unwrap";
 import { getBatch, listRows } from "./batch";
 import { distinctColumnValues } from "./columnValues";
 import { toImportActor } from "./importActor";
+import { previewOutcome } from "./previewOutcome";
 import { getBatchResult, listBatches } from "./results";
 
 const importProcedure = protectedProcedure.use(({ ctx, next }) => {
@@ -18,6 +19,7 @@ const importProcedure = protectedProcedure.use(({ ctx, next }) => {
 });
 
 const COLUMN_VALUES_TIMEOUT_MS = 10_000;
+const PREVIEW_OUTCOME_TIMEOUT_MS = 120_000;
 
 function withRequestSignal(request: AbortSignal | undefined, timeoutMs: number): AbortSignal {
   const timeout = AbortSignal.timeout(timeoutMs);
@@ -62,6 +64,19 @@ export const importRouter = router({
     .query(({ ctx, input }) =>
       unwrap(
         listRows(ctx.db, toImportActor(ctx.actor), input.batchId, AbortSignal.timeout(10_000)),
+      ),
+    ),
+
+  previewOutcome: importProcedure
+    .input(z.object({ batchId: z.string().uuid() }))
+    .query(({ ctx, input, signal }) =>
+      unwrap(
+        previewOutcome(
+          ctx.db,
+          toImportActor(ctx.actor),
+          input.batchId,
+          withRequestSignal(signal, PREVIEW_OUTCOME_TIMEOUT_MS),
+        ),
       ),
     ),
 

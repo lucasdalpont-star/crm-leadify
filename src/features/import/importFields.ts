@@ -73,6 +73,7 @@ export const ENTITY_FIELDS: Record<MappableEntity, readonly StandardImportField[
     { field: "expectedCloseDate", label: "Data prevista de fechamento", required: false },
     { field: "pipeline", label: "Funil", required: false },
     { field: "stage", label: "Etapa", required: false },
+    { field: "sourceChannel", label: "Canal de origem", required: false, sources: CSV_ONLY },
     ...PIPEDRIVE_DEAL_FIELDS,
   ],
   lead: [

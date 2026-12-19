@@ -14,12 +14,23 @@ import {
   importDate,
   labelList,
   lostReason,
+  normalizeNumberText,
   optionalImportDate,
   optionalText,
   pipedriveLinkShape,
 } from "./importFieldParsers";
+import { normalizeSourceChannel } from "./sourceChannelText";
 
-const currencyValue = z.coerce.number().nonnegative().nullable().default(null);
+const currencyValue = z
+  .preprocess(normalizeNumberText, z.coerce.number().nonnegative().nullable())
+  .default(null);
+
+const sourceChannelField = z
+  .preprocess(
+    normalizeSourceChannel,
+    z.enum(SOURCE_CHANNEL_KEYS as [string, ...string[]]).nullable(),
+  )
+  .default(null);
 
 const MISSING_NAME_MESSAGE = "name is required without a Pipedrive ID";
 
@@ -86,6 +97,7 @@ export const dealImportRowSchema = z.object({
   expectedCloseDate: z.string().date().nullable().default(null),
   pipeline: z.string().trim().min(1).nullable().default(null),
   stage: z.string().trim().min(1).nullable().default(null),
+  sourceChannel: sourceChannelField,
   pipedriveId: optionalText,
   owner: optionalText,
   status: dealStatus,
@@ -101,10 +113,7 @@ export const leadImportRowSchema = z.object({
   title: z.string().min(1).max(255),
   value: currencyValue,
   expectedCloseDate: z.string().date().nullable().default(null),
-  sourceChannel: z
-    .enum(SOURCE_CHANNEL_KEYS as [string, ...string[]])
-    .nullable()
-    .default(null),
+  sourceChannel: sourceChannelField,
   sourceChannelId: z.string().trim().min(1).max(255).nullable().default(null),
   pipedriveId: optionalText,
   owner: optionalText,

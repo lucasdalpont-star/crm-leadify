@@ -35,6 +35,8 @@ export const columnMappingSchema = z.object({
     .object({
       rowNoteFromUnmapped: z.boolean().default(false),
       createMissingStages: z.boolean().default(false),
+      defaultPipelineId: z.string().uuid().nullable().optional(),
+      defaultStageId: z.string().uuid().nullable().optional(),
     })
     .default({ rowNoteFromUnmapped: false, createMissingStages: false }),
 });
@@ -89,6 +91,13 @@ export function mappingEntityErrors(
   const errors: string[] = [];
   if (parsed.data.options.createMissingStages && !(source === "pipedrive" && target === "deal")) {
     errors.push("creating missing stages is only available to a pipedrive deal import");
+  }
+  const { defaultPipelineId, defaultStageId } = parsed.data.options;
+  if (
+    ((defaultPipelineId ?? null) !== null || (defaultStageId ?? null) !== null) &&
+    target !== "deal"
+  ) {
+    errors.push("a default pipeline and stage are only available to a deal import");
   }
   for (const [header, choice] of Object.entries(parsed.data.columns)) {
     const entity = choice.entity ?? primaryEntityOf(target);

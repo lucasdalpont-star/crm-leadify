@@ -12,6 +12,7 @@ import {
 } from "@dnd-kit/core";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ImportListButton } from "@/features/import/ImportListButton";
 import { useLabelColorResolver } from "@/features/labels/useLabelColorResolver";
 import { capture, currentRoute } from "@/features/observability/capture";
 import { EVENTS } from "@/features/observability/events";
@@ -183,7 +184,12 @@ export function Board(props: BoardProps): React.ReactNode {
         dealCount={shownCards.length}
         currency={baseCurrency}
         view={view}
-        addSlot={addDeal}
+        addSlot={
+          <>
+            {addDeal}
+            {props.canImport === true && <ImportListButton target="deal" pipelineId={pipelineId} />}
+          </>
+        }
         onPreviewFilter={setPreviewDefinition}
         canManagePipelines={props.canManagePipelines}
       />

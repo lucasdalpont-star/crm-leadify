@@ -11,6 +11,7 @@ import { getPreferencesForActor } from "@/features/identity/preferencesForActor"
 import { entityTitle } from "@/features/navigation/pageTitle";
 import { resolveVisiblePipeline } from "@/features/navigation/resolvePipeline";
 import { timed, timingRoute } from "@/features/observability/serverTiming";
+import { can } from "@/features/permissions/can";
 import { canManagePipelines } from "@/features/pipelines/canManagePipelines";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
 import { createContext } from "@/server/trpc/context";
@@ -101,6 +102,7 @@ export default async function PipelineBoardPage({
         baseCurrency={baseCurrency}
         initialView={initialView}
         canManagePipelines={canManagePipelines(actor)}
+        canImport={can(actor, "data.import")}
         lostReasonPolicy={lostReasonPolicy}
       />
     </main>

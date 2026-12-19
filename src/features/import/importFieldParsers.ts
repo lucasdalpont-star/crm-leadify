@@ -117,3 +117,12 @@ export const pipedriveLinkShape = {
   personName: optionalText,
   orgName: optionalText,
 };
+
+const BR_THOUSANDS = /^\d{1,3}(\.\d{3})+$/;
+
+export function normalizeNumberText(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const text = value.replace(/R\$|\s/g, "");
+  if (text.includes(",")) return text.replace(/\./g, "").replace(",", ".");
+  return BR_THOUSANDS.test(text) ? text.replace(/\./g, "") : text;
+}

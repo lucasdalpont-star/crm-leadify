@@ -157,10 +157,19 @@ it("omits unmapped fields from a related organization group too", () => {
   }
 });
 
-it("rejects a lead source channel that is not an internal key", () => {
+it("accepts a lead source channel written as its display name", () => {
   const result = validateMappedRow(
     "lead",
-    { primary: { title: "A lead", sourceChannel: "Outbound" } },
+    { primary: { title: "A lead", customFields: {}, sourceChannel: "Outbound" } },
+    [],
+  );
+  expect(result.ok).toBe(true);
+});
+
+it("rejects a lead source channel it does not recognise", () => {
+  const result = validateMappedRow(
+    "lead",
+    { primary: { title: "A lead", sourceChannel: "Marte" } },
     [],
   );
   expect(result.ok).toBe(false);

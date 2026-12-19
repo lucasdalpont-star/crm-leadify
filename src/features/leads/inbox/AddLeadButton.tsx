@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { STRINGS } from "@/constants/strings";
+import { importWizardHref } from "@/features/import/wizardParams";
 import { AddLeadModal } from "../AddLeadModal";
 
 export interface AddLeadButtonProps {
@@ -46,7 +47,7 @@ export function AddLeadButton({
             <DropdownMenuItem onSelect={() => setOpen(true)}>Novo lead</DropdownMenuItem>
             {canImport && (
               <DropdownMenuItem asChild>
-                <Link href="/settings/import/new">{STRINGS.settings.importer.importLeads}</Link>
+                <Link href={importWizardHref("lead")}>{STRINGS.settings.importer.importLeads}</Link>
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

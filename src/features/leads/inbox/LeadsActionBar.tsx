@@ -2,6 +2,7 @@
 import { Archive, Ellipsis, Inbox, LoaderCircle } from "lucide-react";
 import type React from "react";
 import { ColumnsMenu } from "@/components/data-table/ColumnsMenu";
+import { ImportListButton } from "@/features/import/ImportListButton";
 import type { LeadNextActivityBucket } from "../schemas";
 import { AddLeadButton } from "./AddLeadButton";
 import type { LeadColumn } from "./columns";
@@ -98,6 +99,8 @@ export function LeadsActionBar(props: LeadsActionBarProps): React.ReactNode {
           canImport={props.canImport}
           onCreated={props.onCreated}
         />
+
+        {props.canImport && <ImportListButton target="lead" />}
 
         <span className="text-sm tabular-nums text-muted-foreground">
           {count} {count === 1 ? "lead" : "leads"}

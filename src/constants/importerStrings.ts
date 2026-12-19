@@ -71,6 +71,36 @@ export const IMPORTER_STRINGS = {
   errorGeneric: "Algo deu errado. Tente novamente.",
   requiresImport: "Você não tem permissão para importar dados.",
   importLeads: "Importar leads",
+  importList: "Importar lista",
+  templateDownload: "Baixar modelo de planilha",
+  templateTitle: "Não sabe como montar a planilha?",
+  templateIntro:
+    "Baixe o modelo, apague as linhas de exemplo, cole a sua lista e envie o arquivo aqui. Os nomes das colunas do modelo são reconhecidos sozinhos.",
+  templateColumnsTitle: "Colunas do modelo",
+  templateRequired: "obrigatório",
+  templateCustomFields:
+    "Tem outras informações, como cargo ou Instagram? Crie campos personalizados e escolha para onde cada coluna extra vai no próximo passo.",
+  templateExcelHint:
+    "O arquivo usa ponto e vírgula entre as colunas, para abrir certo no Excel em português. Também aceitamos vírgula e tabulação.",
+  placementTitle: "Onde colocar os negócios",
+  placementHint:
+    "Usado nas linhas em que a planilha não tem funil ou etapa (ou a célula está vazia). Se a planilha trouxer o funil e a etapa, vale o que está nela.",
+  placementPipeline: "Funil de destino",
+  placementStage: "Etapa de destino",
+  placementFirstStage: "Primeira etapa do funil",
+  placementUnknownHint:
+    "Funil ou etapa escrito na planilha precisa já existir aqui com o mesmo nome. Se não existir, a linha vem com erro na prévia.",
+  outcomeTitle: "O que vai acontecer ao importar",
+  outcomeCreate: (n: number) => `${n} ${n === 1 ? "será criado" : "serão criados"}`,
+  outcomeUpdate: (n: number) => `${n} ${n === 1 ? "será atualizado" : "serão atualizados"}`,
+  outcomeSkip: (n: number) =>
+    `${n} ${n === 1 ? "será ignorado (já existe)" : "serão ignorados (já existem)"}`,
+  outcomeConflict: (n: number) => `${n} com mais de um cadastro parecido, precisam de revisão`,
+  outcomeLoading: "Conferindo o que já existe...",
+  outcomeHintContacts:
+    "Pessoas são reconhecidas pelo e-mail ou, sem e-mail, pelo telefone e nome. Organizações, pelo nome.",
+  outcomeHintRecords:
+    "Negócios e leads são reconhecidos pelo título e pela organização. Reenviar a mesma lista não duplica.",
   startOver: "Importar outro arquivo",
   newImport: "Nova importação",
   historyEmpty: "Nenhuma importação ainda.",

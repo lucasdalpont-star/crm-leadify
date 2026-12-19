@@ -40,6 +40,7 @@ export async function applyCreateDeal(
     stageId: stageResult.value,
     orgId: links.orgId,
     personId: links.personId,
+    sourceChannel: parsed.data.sourceChannel,
     customFields: parsed.data.customFields,
     labels: parsed.data.labels,
   };

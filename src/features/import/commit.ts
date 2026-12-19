@@ -48,6 +48,8 @@ export async function commitRow(
       source: narrowSource(owner.source),
       batchId: owner.batchId,
       createMissingStages: mapping.success && mapping.data.options.createMissingStages,
+      defaultPipelineId: mapping.success ? (mapping.data.options.defaultPipelineId ?? null) : null,
+      defaultStageId: mapping.success ? (mapping.data.options.defaultStageId ?? null) : null,
     };
     if (ctx.source === "pipedrive") await lockImportMutation(tx, signal);
 

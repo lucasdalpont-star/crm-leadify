@@ -6,7 +6,7 @@ import type { ImportActor } from "./commit";
 import { type Commit, finalize, type Tx } from "./commitHelpers";
 import { createWithRelations } from "./commitRelations";
 import { applyOneUpdate } from "./commitUpdate";
-import { findCandidates } from "./dedup";
+import { findCandidates, findDuplicateRecord, recordKeyOf } from "./dedup";
 import type { ImportContext } from "./externalIds";
 import { mappedLocalId, primaryMappingFor, recordPrimaryMapping } from "./primaryMapping";
 import type { ImportTarget } from "./wizardState";
@@ -49,6 +49,13 @@ export async function commitClaimedRow(
         signal,
       );
     }
+  }
+
+  if ((target === "deal" || target === "lead") && ctx.source === "csv") {
+    const key = recordKeyOf(mapped);
+    const existingId =
+      key === null ? null : await findDuplicateRecord(tx, actor, target, key, signal);
+    if (existingId !== null) return finalize(tx, rowId, "skipped_duplicate", existingId, []);
   }
 
   const created = await createWithRelations(tx, actor, target, mapped, ctx, signal);

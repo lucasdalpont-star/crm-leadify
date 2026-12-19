@@ -42,7 +42,14 @@ it("offers the deal lifecycle fields with their labels", () => {
   expect(byField.lostReason).toBe("Lost reason");
   expect(byField.labels).toBe("Labels");
   expect(byField.createdAt).toBe("Created");
-  expect(keys("deal", "csv")).toEqual(["title", "value", "expectedCloseDate", "pipeline", "stage"]);
+  expect(keys("deal", "csv")).toEqual([
+    "title",
+    "value",
+    "expectedCloseDate",
+    "pipeline",
+    "stage",
+    "sourceChannel",
+  ]);
 });
 
 it("offers the activity fields with their labels", () => {

@@ -7,6 +7,8 @@ import { PeopleList } from "@/features/contacts/PeopleList";
 import { QuickAddContact } from "@/features/contacts/QuickAddContact";
 import { listDefs } from "@/features/custom-fields/defsRepo";
 import { getPreferencesForActor } from "@/features/identity/preferencesForActor";
+import { ImportListButton } from "@/features/import/ImportListButton";
+import { can } from "@/features/permissions/can";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
 import { createContext } from "@/server/trpc/context";
 import { createCaller } from "@/server/trpc/root";
@@ -26,7 +28,12 @@ export default async function PeopleListPage(): Promise<React.ReactNode> {
           { label: STRINGS.contacts.peopleHeading },
         ]}
         title={STRINGS.contacts.peopleHeading}
-        actions={<QuickAddContact kind="person" />}
+        actions={
+          <div className="flex items-center gap-2">
+            {can(ctx.actor, "data.import") && <ImportListButton target="person" />}
+            <QuickAddContact kind="person" />
+          </div>
+        }
       />
       <Suspense fallback={<ListSectionSkeleton />}>
         <PeopleSection actorId={ctx.actor.id} />

@@ -14,6 +14,8 @@ export interface ImportContext {
   source: ImportSource;
   batchId: string;
   createMissingStages: boolean;
+  defaultPipelineId?: string | null;
+  defaultStageId?: string | null;
 }
 
 export type MappingState =

@@ -19,6 +19,8 @@ export interface WizardState {
   step: WizardStep;
   source: ImportSource;
   createMissingStages: boolean;
+  defaultPipelineId: string | null;
+  defaultStageId: string | null;
   target: ImportTarget;
   filename: string;
   headers: string[];
@@ -31,12 +33,19 @@ export interface WizardState {
   validation: { valid: number; invalid: number } | null;
 }
 
-export function initialWizardState(): WizardState {
+export interface WizardSeed {
+  target?: ImportTarget | null;
+  pipelineId?: string | null;
+}
+
+export function initialWizardState(seed?: WizardSeed): WizardState {
   return {
     step: "upload",
     source: DEFAULT_IMPORT_SOURCE,
     createMissingStages: false,
-    target: "organization",
+    defaultPipelineId: seed?.pipelineId ?? null,
+    defaultStageId: null,
+    target: seed?.target ?? "organization",
     filename: "",
     headers: [],
     rows: [],
@@ -53,6 +62,7 @@ export type WizardAction =
   | { type: "setTarget"; target: ImportTarget; suggest?: SuggestContext }
   | { type: "setSource"; source: ImportSource; suggest?: SuggestContext }
   | { type: "setCreateMissingStages"; createMissingStages: boolean }
+  | { type: "setDefaultPlacement"; pipelineId: string | null; stageId: string | null }
   | {
       type: "loadFile";
       filename: string;
@@ -97,6 +107,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     }
     case "setCreateMissingStages":
       return { ...state, createMissingStages: action.createMissingStages };
+    case "setDefaultPlacement":
+      return { ...state, defaultPipelineId: action.pipelineId, defaultStageId: action.stageId };
     case "loadFile":
       return {
         ...state,
@@ -162,6 +174,10 @@ export function isMappingComplete(
   );
 }
 
+function placementApplies(state: WizardState): boolean {
+  return state.source === "csv" && state.target === "deal";
+}
+
 export function buildColumnMapping(state: WizardState): ColumnMapping {
   const columns: ColumnMapping["columns"] = {};
   for (const [header, choice] of Object.entries(state.columns)) {
@@ -175,6 +191,9 @@ export function buildColumnMapping(state: WizardState): ColumnMapping {
       rowNoteFromUnmapped: state.rowNoteFromUnmapped,
       createMissingStages:
         state.source === "pipedrive" && state.target === "deal" && state.createMissingStages,
+      ...(placementApplies(state)
+        ? { defaultPipelineId: state.defaultPipelineId, defaultStageId: state.defaultStageId }
+        : {}),
     },
   };
 }

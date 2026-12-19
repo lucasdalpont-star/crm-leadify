@@ -4,6 +4,7 @@ export interface ParsedCsv {
 }
 
 interface ParseState {
+  delimiter: string;
   records: string[][];
   record: string[];
   field: string;
@@ -41,7 +42,7 @@ function stepUnquoted(st: ParseState, text: string, i: number): number {
     st.inQuotes = true;
     return 1;
   }
-  if (ch === ",") {
+  if (ch === st.delimiter) {
     endField(st);
     return 1;
   }
@@ -57,8 +58,31 @@ function stepUnquoted(st: ParseState, text: string, i: number): number {
   return 1;
 }
 
+const DELIMITERS = [",", ";", "\t"] as const;
+
+export function detectDelimiter(text: string): string {
+  const counts = new Map<string, number>(DELIMITERS.map((d) => [d, 0]));
+  let inQuotes = false;
+  for (const ch of text) {
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && (ch === "\n" || ch === "\r")) break;
+    else if (!inQuotes && counts.has(ch)) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  }
+  let best: string = DELIMITERS[0];
+  for (const d of DELIMITERS) {
+    if ((counts.get(d) ?? 0) > (counts.get(best) ?? 0)) best = d;
+  }
+  return best;
+}
+
 function splitRecords(text: string): string[][] {
-  const st: ParseState = { records: [], record: [], field: "", inQuotes: false };
+  const st: ParseState = {
+    delimiter: detectDelimiter(text),
+    records: [],
+    record: [],
+    field: "",
+    inQuotes: false,
+  };
   let i = 0;
   while (i < text.length) {
     i += st.inQuotes ? stepQuoted(st, text, i) : stepUnquoted(st, text, i);
@@ -72,7 +96,7 @@ function isBlank(record: string[]): boolean {
 }
 
 export function parseCsv(text: string): ParsedCsv {
-  const records = splitRecords(text).filter((r) => !isBlank(r));
+  const records = splitRecords(text.replace(/^\uFEFF/, "")).filter((r) => !isBlank(r));
   const [headerRow, ...dataRows] = records;
   if (headerRow === undefined) return { headers: [], rows: [] };
   const headers = headerRow.map((h) => h.trim());

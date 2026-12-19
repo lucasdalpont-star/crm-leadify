@@ -39,6 +39,35 @@ async function createStage(tx: DbOrTx, pipelineId: string, name: string): Promis
   return created.id;
 }
 
+async function chosenPipelineId(
+  tx: DbOrTx,
+  id: string | null,
+  signal: AbortSignal,
+): Promise<string | null> {
+  if (id === null) return null;
+  signal.throwIfAborted();
+  const [pipe] = await tx
+    .select({ id: pipelines.id })
+    .from(pipelines)
+    .where(and(eq(pipelines.id, id), eq(pipelines.isArchived, false)));
+  return pipe?.id ?? null;
+}
+
+async function chosenStageId(
+  tx: DbOrTx,
+  pipelineId: string,
+  id: string | null,
+  signal: AbortSignal,
+): Promise<string | null> {
+  if (id === null) return null;
+  signal.throwIfAborted();
+  const [stage] = await tx
+    .select({ id: stages.id })
+    .from(stages)
+    .where(and(eq(stages.id, id), eq(stages.pipelineId, pipelineId)));
+  return stage?.id ?? null;
+}
+
 export async function resolvePipelineId(
   tx: DbOrTx,
   actor: ImportActor,
@@ -58,6 +87,9 @@ export async function resolvePipelineId(
     if (mayCreatePlacement(actor, ctx)) return ok(await createPipeline(tx, pipelineName));
     return err([{ field: "pipeline", message: `unknown pipeline: ${pipelineName}` }]);
   }
+
+  const chosen = await chosenPipelineId(tx, ctx.defaultPipelineId ?? null, signal);
+  if (chosen !== null) return ok(chosen);
 
   const [cfg] = await tx
     .select({ defaultPipelineId: settings.defaultPipelineId })
@@ -97,6 +129,9 @@ export async function resolveStageId(
     if (mayCreatePlacement(actor, ctx)) return ok(await createStage(tx, pipelineId, stageName));
     return err([{ field: "stage", message: `unknown stage: ${stageName}` }]);
   }
+
+  const chosen = await chosenStageId(tx, pipelineId, ctx.defaultStageId ?? null, signal);
+  if (chosen !== null) return ok(chosen);
 
   const [first] = await tx
     .select({ id: stages.id })

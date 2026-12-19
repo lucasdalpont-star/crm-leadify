@@ -22,6 +22,7 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 import { CommitStep } from "./CommitStep";
 import { type HiddenBuiltinsMap, MapStep } from "./MapStep";
 import { PhaseWait } from "./PhaseWait";
+import type { PipelineChoice } from "./PlacementOptions";
 import { PreviewStep } from "./PreviewStep";
 import { UploadStep } from "./UploadStep";
 import { WizardStepper } from "./WizardStepper";
@@ -43,6 +44,9 @@ export interface ImportWizardProps {
   leadDefs: CustomFieldDef[];
   hiddenBuiltins?: Partial<Record<MappableEntity, readonly string[]>>;
   canCreateFields?: boolean;
+  pipelines?: readonly PipelineChoice[];
+  initialTarget?: ImportTarget | null;
+  initialPipelineId?: string | null;
 }
 
 function defsForTarget(props: ImportWizardProps, target: ImportTarget): CustomFieldDef[] {
@@ -65,7 +69,11 @@ function defsForTarget(props: ImportWizardProps, target: ImportTarget): CustomFi
 }
 
 export function ImportWizard(props: ImportWizardProps): React.ReactNode {
-  const [state, dispatch] = useReducer(wizardReducer, undefined, initialWizardState);
+  const [state, dispatch] = useReducer(
+    wizardReducer,
+    { target: props.initialTarget ?? null, pipelineId: props.initialPipelineId ?? null },
+    initialWizardState,
+  );
   const [error, setError] = useState<ReportedError | null>(null);
   const [busy, setBusy] = useState(false);
   const [createdDefs, setCreatedDefs] = useState<CustomFieldDef[]>([]);
@@ -163,6 +171,7 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
             busy={busy}
             onContinue={() => void saveAndValidate()}
             canCreateFields={props.canCreateFields === true}
+            pipelines={props.pipelines}
             onFieldCreated={(def) => setCreatedDefs((prev) => [...prev, def])}
           />
         )}
