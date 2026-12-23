@@ -1,4 +1,5 @@
 import { emailPointSchema } from "@/features/contacts/schemas";
+import { stripAccents } from "./csvSynonyms";
 
 const LOWER_WORDS: ReadonlySet<string> = new Set(["de", "da", "do", "das", "dos", "e"]);
 const UPPER_WORDS: ReadonlySet<string> = new Set(["ltda", "ltda.", "me", "epp", "s/a", "sa"]);
@@ -102,4 +103,24 @@ export function readPartners(value: string): Partner[] {
 
 export function partnerText({ name, role }: Partner): string {
   return role === "" ? name : `${name} (${role})`;
+}
+
+function partnerKey(entry: string): string {
+  return stripAccents(
+    entry
+      .replace(/\s*\([^()]*\)$/, "")
+      .trim()
+      .toLowerCase(),
+  );
+}
+
+export function mergeNameList(current: unknown, incoming: string): string {
+  const existing = typeof current === "string" && current !== "" ? current.split(", ") : [];
+  const known = new Set(existing.map(partnerKey));
+  for (const entry of incoming.split(", ")) {
+    if (known.has(partnerKey(entry))) continue;
+    known.add(partnerKey(entry));
+    existing.push(entry);
+  }
+  return existing.join(", ");
 }

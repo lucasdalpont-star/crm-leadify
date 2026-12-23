@@ -132,9 +132,7 @@ function pipelineRow(
 ): Record<string, string> {
   const { partners, phones, emails, funnel } = contacts;
   const main = mainPartner(partners);
-  const others = partners.filter((p) => p !== main).map(partnerText);
   const lines = [
-    line("Outros sócios", others),
     line("Outros e-mails", emails.valid.slice(1)),
     line("Funil", target === "lead" && funnel !== "" ? [funnel] : []),
   ];

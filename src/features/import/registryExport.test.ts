@@ -61,7 +61,7 @@ it("turns a company row into the columns of a deal", () => {
     WhatsApp: "(11) 98765-4321",
     Origem: "Outbound",
     Funil: "OUTBOUND - TINTAS",
-    Observações: "Outros sócios: Joao dos Santos (Sócio)",
+    Observações: "",
   });
 });
 
@@ -74,12 +74,7 @@ it("uses the legal name without a trade name, and as the contact without partner
 it("drops placeholder phones and e-mails", () => {
   for (const email of ["XX@XXX.XXX", "XX@XXX.XX"]) {
     const row = rowOf({ Telefones: "99-999999999", "E-mail": email });
-    expect([row["E-mail"], row.Telefone, row.WhatsApp, row.Observações]).toEqual([
-      "",
-      "",
-      "",
-      "Outros sócios: Joao dos Santos (Sócio)",
-    ]);
+    expect([row["E-mail"], row.Telefone, row.WhatsApp, row.Observações]).toEqual(["", "", "", ""]);
   }
 });
 

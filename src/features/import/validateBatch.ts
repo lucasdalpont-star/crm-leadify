@@ -30,6 +30,7 @@ export async function validateBatch(
   const source = narrowSource(batch.source);
   const defs = target === "note" ? [] : await listDefs(db, target, { bypassCache: true }, signal);
   const orgDefs = await listDefs(db, "organization", { bypassCache: true }, signal);
+  const personDefs = await listDefs(db, "person", { bypassCache: true }, signal);
   signal.throwIfAborted();
 
   return db.transaction(async (tx) => {
@@ -61,7 +62,7 @@ export async function validateBatch(
       const mapped = applyRegistryFields(
         applyMapping(row.raw, mapping, target, batch.headers ?? undefined),
         target,
-        { organization: orgDefs, deal: defs },
+        { organization: orgDefs, record: defs, person: personDefs },
       );
       const r = validateMappedRow(target, mapped, defs, source);
       if (r.ok) {

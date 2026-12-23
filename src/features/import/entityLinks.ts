@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { type AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
-import { organizations } from "@/db/schema";
+import { organizations, persons } from "@/db/schema";
 import { createNote } from "@/features/collaboration/notesRepo";
 import { patchContactCustomField } from "@/features/contacts/contactCustomFieldPatch";
 import { updateOrg } from "@/features/contacts/orgsRepo";
@@ -10,6 +10,7 @@ import { err, ok, type Result } from "@/types/result";
 import { applyCreate, authorityError, type ImportActor, type RowError } from "./commitHelpers";
 import { findCandidates, findPersonByName } from "./dedup";
 import { orgFieldPatch } from "./orgFields";
+import { mergeNameList } from "./registryText";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -125,6 +126,29 @@ export async function resolveOrgLink(
   return ok({ id: created.value, createdId: created.value });
 }
 
+async function appendPersonLists(
+  tx: Tx,
+  actor: ImportActor,
+  personId: string,
+  group: Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<Result<null, RowError[]>> {
+  const incoming = Object.entries((group.customFields ?? {}) as Record<string, unknown>);
+  if (incoming.length === 0) return ok(null);
+  const [row] = await tx.select().from(persons).where(eq(persons.id, personId));
+  const current = (row?.customFields ?? {}) as Record<string, unknown>;
+  for (const [key, value] of incoming) {
+    const merged = mergeNameList(current[key], String(value));
+    if (merged === current[key]) continue;
+    const input = { entity: "person" as const, id: personId, key, value: merged };
+    const result = await patchContactCustomField(tx, actor, input, signal);
+    if (result.ok) continue;
+    if (isPermissionFailure(result.error)) return ok(null);
+    return err(authorityError(result.error));
+  }
+  return ok(null);
+}
+
 export async function resolvePersonLink(
   tx: Tx,
   actor: ImportActor,
@@ -146,9 +170,13 @@ export async function resolvePersonLink(
       { field: "person.name", message: `ambiguous person "${name}": ${cand.count} matches` },
     ]);
   }
-  if (cand.outcome === "one") return ok({ id: cand.candidateId, createdId: null });
+  if (cand.outcome === "one") {
+    const appended = await appendPersonLists(tx, actor, cand.candidateId, group, signal);
+    if (appended.ok === false) return appended;
+    return ok({ id: cand.candidateId, createdId: null });
+  }
 
-  const created = await applyCreate(tx, actor, "person", { ...group, customFields: {} }, signal);
+  const created = await applyCreate(tx, actor, "person", group, signal);
   if (created.ok === false) return created;
   return ok({ id: created.value, createdId: created.value });
 }

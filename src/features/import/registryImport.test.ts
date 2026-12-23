@@ -5,6 +5,7 @@ import {
   deals,
   importBatches,
   importRows,
+  leads,
   notes,
   organizations,
   persons,
@@ -56,7 +57,7 @@ function adminActorFor(id: string): ImportActor {
   };
 }
 
-async function runImport(db: TestDb, actor: ImportActor, target: ImportTarget) {
+async function runImport(db: TestDb, actor: ImportActor, target: ImportTarget, csv = CSV) {
   const [batch] = await db
     .insert(importBatches)
     .values({
@@ -70,7 +71,7 @@ async function runImport(db: TestDb, actor: ImportActor, target: ImportTarget) {
   if (batch === undefined) throw new Error("batch seed failed");
   await handlePrepareJob(
     db,
-    { storage: storageWith(CSV) },
+    { storage: storageWith(csv) },
     { data: { batchId: batch.id } },
     signal,
   );
@@ -102,7 +103,33 @@ async function fieldValues(db: TestDb, values: unknown) {
   );
 }
 
-it("imports the registry sheet as deals with company, contact and the funnel of the sheet", async () => {
+const RECORD_FIELDS = {
+  CNPJ: "01.234.567/0001-99",
+  "Razão social": "Tintas da Serra LTDA",
+  "Capital social": 50000,
+  "Data de abertura": "2001-02-03",
+  "Data da consulta": "2026-01-02",
+};
+
+async function defNames(db: TestDb) {
+  const defs = await db.select().from(customFieldDefs);
+  return defs.map((d) => `${d.targetEntity}:${d.name}:${d.type}`).sort();
+}
+
+async function dealNamed(db: TestDb, title: string) {
+  const [deal] = await db.select().from(deals).where(eq(deals.title, title));
+  const [org] = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, deal?.orgId ?? ""));
+  const [person] = await db
+    .select()
+    .from(persons)
+    .where(eq(persons.id, deal?.personId ?? ""));
+  return { deal, org, person };
+}
+
+it("imports the registry sheet as deals with each field in a single place", async () => {
   await withTestDb(async (db) => {
     const user = await seedUser(db);
     const actor = adminActorFor(user.id);
@@ -113,12 +140,8 @@ it("imports the registry sheet as deals with company, contact and the funnel of 
 
     expect(result.errors).toEqual([]);
     expect(result.committed.ok && result.committed.value.imported).toBe(2);
-    const [deal] = await db.select().from(deals).where(eq(deals.title, "Casa das Cores"));
+    const { deal, org, person } = await dealNamed(db, "Casa das Cores");
     expect(deal?.pipelineId).toBe(funnel.pipeline.id);
-    const [org] = await db
-      .select()
-      .from(organizations)
-      .where(eq(organizations.id, deal?.orgId ?? ""));
     expect(org?.address).toMatchObject({
       street: "Rua A, Centro",
       houseNumber: "10",
@@ -126,27 +149,19 @@ it("imports the registry sheet as deals with company, contact and the funnel of 
       region: "SP",
       postal: "01310-100",
     });
-    expect(await fieldValues(db, org?.customFields)).toEqual({
-      CNPJ: "01.234.567/0001-99",
-      "Razão social": "Tintas da Serra LTDA",
-      "Capital social": 50000,
-      "Data de abertura": "2001-02-03",
-      "Data da consulta": "2026-01-02",
+    expect(org?.customFields).toEqual({});
+    expect(await fieldValues(db, deal?.customFields)).toEqual(RECORD_FIELDS);
+    expect(await fieldValues(db, person?.customFields)).toEqual({
       Sócios: "Maria da Silva (Sócio)",
     });
-    expect(await fieldValues(db, deal?.customFields)).toEqual({
-      CNPJ: "01.234.567/0001-99",
-      "Razão social": "Tintas da Serra LTDA",
-      "Capital social": 50000,
-      "Data de abertura": "2001-02-03",
-      "Data da consulta": "2026-01-02",
-      Sócios: "Maria da Silva (Sócio)",
-      Endereço: "Rua A, Centro, 10, Santa Luz, SP, 01310-100",
-    });
-    const [person] = await db
-      .select()
-      .from(persons)
-      .where(eq(persons.id, deal?.personId ?? ""));
+    expect(await defNames(db)).toEqual([
+      "deal:CNPJ:text",
+      "deal:Capital social:monetary",
+      "deal:Data da consulta:date",
+      "deal:Data de abertura:date",
+      "deal:Razão social:text",
+      "person:Sócios:large_text",
+    ]);
     expect(person?.name).toBe("Maria da Silva");
     expect(person?.primaryEmail).toBe("contato@exemplo.com.br");
     expect(person?.phones.map((p) => [p.label, p.value])).toEqual(
@@ -157,6 +172,143 @@ it("imports the registry sheet as deals with company, contact and the funnel of 
     );
     const bodies = (await db.select().from(notes)).map((n) => n.body);
     expect(bodies).toEqual(["E-mail informado: nome@@exemplo.com"]);
+  });
+});
+
+it("imports the registry sheet as leads with the fields on the lead and the partners on the person", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const actor = adminActorFor(user.id);
+
+    const result = await runImport(db, actor, "lead");
+
+    expect(result.errors).toEqual([]);
+    const [lead] = await db.select().from(leads).where(eq(leads.title, "Casa das Cores"));
+    expect(await fieldValues(db, lead?.customFields)).toEqual(RECORD_FIELDS);
+    const [org] = await db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, lead?.orgId ?? ""));
+    expect(org?.customFields).toEqual({});
+    const [person] = await db
+      .select()
+      .from(persons)
+      .where(eq(persons.id, lead?.personId ?? ""));
+    expect(await fieldValues(db, person?.customFields)).toEqual({
+      Sócios: "Maria da Silva (Sócio)",
+    });
+  });
+});
+
+const PARTNER_HEADER = "CNPJ,Razao Social,Socios,E-mail,FUNIL";
+
+function partnerSheet(...rows: [string, string, string][]) {
+  return [
+    PARTNER_HEADER,
+    ...rows.map(([cnpj, name, partners]) =>
+      [cnpj, name, `"${partners}"`, "dono@exemplo.com.br", "OUTBOUND - TINTAS"].join(","),
+    ),
+  ].join("\n");
+}
+
+it("lists every partner on the person and appends those of a second company once", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const actor = adminActorFor(user.id);
+    await seedPipelineWithStages(db, ["Lista fria"], { name: "OUTBOUND - TINTAS" });
+    const csv = partnerSheet(
+      ["11222333000144", "ALFA", "Sócio - MARIA DA SILVA,Sócio - JOAO DOS SANTOS"],
+      ["11222333000225", "BETA", "Administrador - MARIA DA SILVA,Sócio - ANA LIMA"],
+    );
+
+    const result = await runImport(db, actor, "deal", csv);
+
+    expect(result.errors).toEqual([]);
+    const all = await db.select().from(persons);
+    expect(all).toHaveLength(1);
+    expect(await fieldValues(db, all[0]?.customFields)).toEqual({
+      Sócios: "Maria da Silva (Sócio), Joao dos Santos (Sócio), Ana Lima (Sócio)",
+    });
+    expect(await db.select().from(notes)).toHaveLength(0);
+  });
+});
+
+it("writes into definitions created by hand with other types, without near duplicates", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const actor = adminActorFor(user.id);
+    await seedPipelineWithStages(db, ["Lista fria"], { name: "OUTBOUND - TINTAS" });
+    await db.insert(customFieldDefs).values([
+      { targetEntity: "deal", type: "numeric", name: "CNPJ", key: "cnpj" },
+      { targetEntity: "organization", type: "numeric", name: "CNPJ", key: "cnpj" },
+      { targetEntity: "deal", type: "text", name: "Data de Abertura", key: "data_de_abertura" },
+      { targetEntity: "organization", type: "text", name: "Razao Social", key: "razao_social" },
+    ]);
+    const [old] = await db
+      .insert(organizations)
+      .values({
+        name: "Antiga",
+        ownerId: user.id,
+        visibilityLevel: "all",
+        customFields: { cnpj: 9888777000166 },
+      })
+      .returning();
+
+    const result = await runImport(db, actor, "deal");
+
+    expect(result.errors).toEqual([]);
+    const { deal, org } = await dealNamed(db, "Casa das Cores");
+    expect(await fieldValues(db, deal?.customFields)).toMatchObject({
+      CNPJ: "01.234.567/0001-99",
+      "Data de Abertura": "03/02/2001",
+      "Razão social": "Tintas da Serra LTDA",
+    });
+    expect(org?.customFields).toEqual({});
+    expect(await defNames(db)).toEqual([
+      "deal:CNPJ:text",
+      "deal:Capital social:monetary",
+      "deal:Data da consulta:date",
+      "deal:Data de Abertura:text",
+      "deal:Razão social:text",
+      "organization:CNPJ:numeric",
+      "organization:Razao Social:text",
+      "person:Sócios:large_text",
+    ]);
+
+    await runImport(db, actor, "organization");
+
+    const [kept] = await db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, old?.id ?? ""));
+    expect(kept?.customFields).toEqual({ cnpj: "09.888.777/0001-66" });
+    const names = await defNames(db);
+    expect(names).toContain("organization:CNPJ:text");
+    expect(names.filter((n) => n.startsWith("organization:Raz"))).toEqual([
+      "organization:Razao Social:text",
+    ]);
+  });
+});
+
+it("keeps a numeric field whose values cannot be turned into a CNPJ without loss", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const actor = adminActorFor(user.id);
+    await db
+      .insert(customFieldDefs)
+      .values({ targetEntity: "organization", type: "numeric", name: "CNPJ", key: "cnpj" });
+    await db.insert(organizations).values({
+      name: "Antiga",
+      ownerId: user.id,
+      visibilityLevel: "all",
+      customFields: { cnpj: 12.5 },
+    });
+
+    await runImport(db, actor, "organization");
+
+    expect(await defNames(db)).toContain("organization:CNPJ:numeric");
+    const bodies = (await db.select().from(notes)).map((n) => n.body);
+    expect(bodies.some((b) => b.includes("CNPJ: 01.234.567/0001-99"))).toBe(true);
   });
 });
 
@@ -196,11 +348,11 @@ it("keeps the address on the company when the fields already exist", async () =>
       .from(organizations)
       .where(eq(organizations.name, "Casa das Cores"));
     expect(org?.address).toMatchObject({ street: "Rua A, Centro" });
-    expect(Object.keys(org?.customFields as object)).toHaveLength(6);
+    expect(org?.customFields).toEqual({});
   });
 });
 
-it("fills only the blank custom fields of a company that already exists", async () => {
+it("fills only the address of a company that already exists", async () => {
   await withTestDb(async (db) => {
     const user = await seedUser(db);
     const actor = adminActorFor(user.id);
@@ -216,7 +368,8 @@ it("fills only the blank custom fields of a company that already exists", async 
       .from(organizations)
       .where(eq(organizations.name, "Casa das Cores"));
     expect(rows).toHaveLength(1);
-    expect((await fieldValues(db, rows[0]?.customFields))["CNPJ"]).toBe("01.234.567/0001-99");
+    expect(rows[0]?.address).toMatchObject({ street: "Rua A, Centro" });
+    expect(rows[0]?.customFields).toEqual({});
   });
 });
 

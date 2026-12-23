@@ -87,6 +87,7 @@ export const personImportBaseSchema = personCreateInput
   .extend({ pipedriveId: optionalText, owner: optionalText, labels: labelList });
 
 export const personImportGroupSchema = personImportBaseSchema
+  .extend({ customFields: z.record(z.string(), z.unknown()).optional() })
   .partial({ name: true })
   .superRefine(requireNameOrPipedriveId);
 
