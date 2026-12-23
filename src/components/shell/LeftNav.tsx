@@ -20,6 +20,7 @@ import {
   LeadsIcon,
   PipelineIcon,
   SettingsIcon,
+  WhatsAppIcon,
 } from "./NavIcons";
 
 const ICONS: Record<NavKey, typeof PipelineIcon> = {
@@ -28,6 +29,7 @@ const ICONS: Record<NavKey, typeof PipelineIcon> = {
   contacts: ContactsIcon,
   activities: ActivitiesIcon,
   inbox: InboxIcon,
+  whatsapp: WhatsAppIcon,
   dashboard: DashboardIcon,
   settings: SettingsIcon,
 };
@@ -37,6 +39,12 @@ const ITEMS = NAV_ITEMS.map((item) => ({
   Icon: ICONS[item.key],
 }));
 const EXPAND_AT_MIN_WIDTH = 1024;
+function isActive(pathname: string, item: (typeof NAV_ITEMS)[number]): boolean {
+  const within = (section: string): boolean =>
+    pathname === section || pathname.startsWith(`${section}/`);
+  if (item.key === "inbox") return within(item.section) && !within("/inbox/whatsapp");
+  return within(item.section);
+}
 function readPref(): boolean | null {
   try {
     for (const part of document.cookie.split(";")) {
@@ -59,12 +67,14 @@ function writePref(expanded: boolean): void {
 interface LeftNavProps {
   initialExpanded?: boolean;
   inboxBadge?: React.ReactNode;
-  inboxHref?: string;
+  whatsAppBadge?: React.ReactNode;
+  whatsAppEnabled?: boolean;
 }
 export function LeftNav({
   initialExpanded = false,
   inboxBadge,
-  inboxHref,
+  whatsAppBadge,
+  whatsAppEnabled = true,
 }: LeftNavProps = {}): React.ReactNode {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(initialExpanded);
@@ -119,12 +129,13 @@ export function LeftNav({
         expanded ? "w-56 items-stretch px-3" : "w-16 items-center",
       )}
     >
-      {ITEMS.map((item) => {
-        const active = pathname === item.section || pathname.startsWith(`${item.section}/`);
+      {ITEMS.filter((item) => whatsAppEnabled || item.key !== "whatsapp").map((item) => {
+        const active = isActive(pathname, item);
+        const badge = { inbox: inboxBadge, whatsapp: whatsAppBadge }[item.key as string];
         const el = (
           <Link
             key={item.href}
-            href={item.key === "inbox" && inboxHref !== undefined ? inboxHref : item.href}
+            href={item.href}
             aria-current={active ? "page" : undefined}
             aria-label={expanded ? undefined : item.label}
             className={cn(
@@ -137,16 +148,14 @@ export function LeftNav({
           >
             <span className="relative">
               <item.Icon />
-              {item.key === "inbox" && !expanded ? (
-                <span className="absolute -right-2 -top-2">{inboxBadge}</span>
+              {badge !== undefined && !expanded ? (
+                <span className="absolute -right-2 -top-2">{badge}</span>
               ) : null}
             </span>
             <span className={cn("text-sm font-medium", expanded ? "" : "sr-only")}>
               {item.label}
             </span>
-            {item.key === "inbox" && expanded ? (
-              <span className="ml-auto">{inboxBadge}</span>
-            ) : null}
+            {badge !== undefined && expanded ? <span className="ml-auto">{badge}</span> : null}
           </Link>
         );
         return expanded ? (

@@ -53,7 +53,7 @@ const NEW_EMAIL_BUTTON_CLASSES =
 
 export function InboxFolderRail({
   newEmailEnabled,
-  emailAvailable = true,
+  emailAvailable: emailConfigured = true,
 }: {
   newEmailEnabled: boolean;
   emailAvailable?: boolean;
@@ -68,6 +68,7 @@ export function InboxFolderRail({
   const waEnabled = trpc.whatsapp.enabled.useQuery().data === true;
   const waAccounts = trpc.whatsapp.accounts.useQuery(undefined, { enabled: waEnabled }).data ?? [];
   const waRoute = whatsAppRoute(pathname);
+  const emailAvailable = emailConfigured && !waRoute.on;
   const unreadCount = trpc.email.inbox.unreadCount.useQuery({ mailbox }).data ?? 0;
   return (
     <nav
@@ -77,7 +78,7 @@ export function InboxFolderRail({
         waRoute.on ? "hidden lg:flex" : "flex",
       )}
     >
-      {waAccounts.length > 0 && (
+      {waRoute.on && waAccounts.length > 0 && (
         <fieldset className="m-0 mb-2 min-w-0 space-y-1 border-0 p-0">
           <legend className="px-2.5 text-xs font-medium text-muted-foreground">
             {WA_STRINGS.railHeading}
@@ -147,7 +148,7 @@ export function InboxFolderRail({
           personalSelected={mailbox === null && activeXAccount(pathname) === null && !waRoute.on}
         />
       )}
-      {xAccounts.length > 0 && (
+      {!waRoute.on && xAccounts.length > 0 && (
         <fieldset className="m-0 mt-4 min-w-0 space-y-1 border-0 p-0">
           <legend className="px-2.5 text-xs font-medium text-muted-foreground">
             {STRINGS.inbox.xAccounts}

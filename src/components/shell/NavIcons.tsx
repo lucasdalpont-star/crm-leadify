@@ -2,8 +2,9 @@ import {
   BookOpen,
   CalendarDays,
   ChartColumn,
-  Inbox,
   Kanban,
+  Mail,
+  MessageCircle,
   Settings,
   Sprout,
   Users,
@@ -35,7 +36,11 @@ export function ActivitiesIcon({ className }: IconProps): React.ReactNode {
 }
 
 export function InboxIcon({ className }: IconProps): React.ReactNode {
-  return <Inbox aria-hidden="true" className={className ?? NAV_ICON_CLASS} />;
+  return <Mail aria-hidden="true" className={className ?? NAV_ICON_CLASS} />;
+}
+
+export function WhatsAppIcon({ className }: IconProps): React.ReactNode {
+  return <MessageCircle aria-hidden="true" className={className ?? NAV_ICON_CLASS} />;
 }
 
 export function DashboardIcon({ className }: IconProps): React.ReactNode {

@@ -30,9 +30,7 @@ import { GlobalShortcuts } from "@/features/shortcuts/GlobalShortcuts";
 import { AppearanceScript } from "@/features/theme/AppearanceScript";
 import { appearanceSeedScript, parseAppearance } from "@/features/theme/appearance";
 import { canManageWhatsApp } from "@/features/whatsapp/access";
-import { listWhatsAppAccountsForActor } from "@/features/whatsapp/reads";
 import { isWhatsAppEnabled } from "@/features/whatsapp/settings";
-import { WA_INBOX_PATH } from "@/features/whatsapp/ui/routes";
 import { WhatsAppAccessProvider } from "@/features/whatsapp/ui/WhatsAppAccessProvider";
 import { isXDmsEnabled } from "@/features/x-dms/settings";
 import { XDmsEnabledProvider } from "@/features/x-dms/XDmsEnabledProvider";
@@ -47,16 +45,12 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   const navExpanded = jar.get(NAV_PREF_COOKIE)?.value === "1";
   const actorId = ctx.actor.id;
   const whatsAppEnabled = isWhatsAppEnabled();
-  const [prefs, baseCurrency, whatsAppAccounts] = await timed("layout.prefs", () =>
+  const [prefs, baseCurrency] = await timed("layout.prefs", () =>
     Promise.all([
       getPreferencesForActor(db, actorId),
       readBaseCurrency(db, AbortSignal.timeout(8000)),
-      whatsAppEnabled
-        ? listWhatsAppAccountsForActor(db, actorId, AbortSignal.timeout(8000))
-        : Promise.resolve([]),
     ]),
   );
-  const inboxHref = whatsAppAccounts.length > 0 ? WA_INBOX_PATH : undefined;
   return (
     <ActionErrorProvider>
       <IdentifyUser
@@ -92,8 +86,13 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                           <div className="flex min-h-0 flex-1">
                             <LeftNav
                               initialExpanded={navExpanded}
-                              inboxHref={inboxHref}
-                              inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                              whatsAppEnabled={whatsAppEnabled}
+                              inboxBadge={
+                                <InboxNavBadge selfActorId={ctx.actor.id} channel="email" />
+                              }
+                              whatsAppBadge={
+                                <InboxNavBadge selfActorId={ctx.actor.id} channel="whatsapp" />
+                              }
                             />
                             <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
                               {children}

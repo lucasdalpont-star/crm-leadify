@@ -46,10 +46,10 @@ it("renders reply labels and the exact overdue boundary", () => {
   expect(view.container.textContent).toBe("");
 });
 it("hides the aggregate nav badge at zero", () => {
-  const view = render(<InboxNavBadge selfActorId="actor" />);
+  const view = render(<InboxNavBadge selfActorId="actor" channel="email" />);
   expect(screen.getByLabelText("3 unread").textContent).toBe("3");
   state.count = 0;
-  view.rerender(<InboxNavBadge selfActorId="actor" />);
+  view.rerender(<InboxNavBadge selfActorId="actor" channel="email" />);
   expect(view.container.textContent).toBe("");
 });
 
@@ -57,6 +57,6 @@ it("adds unread X conversations to the nav badge when X DMs are enabled", () => 
   state.count = 2;
   state.xEnabled = true;
   state.xCount = 5;
-  render(<InboxNavBadge selfActorId="actor" />);
+  render(<InboxNavBadge selfActorId="actor" channel="email" />);
   expect(screen.getByRole("status", { name: "7 unread" }).textContent).toBe("7");
 });
