@@ -4,6 +4,7 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useColumns } from "@/components/data-table/useColumns";
 import { STRINGS } from "@/constants/strings";
+import { useBulkActivityDialog } from "@/features/activities/useBulkActivityDialog";
 import { addFormCustomFieldDefs } from "@/features/custom-fields/CustomFieldCreateFields";
 import { customFieldColumns } from "@/features/custom-fields/listColumns";
 import { CustomFieldRefLabelsProvider } from "@/features/custom-fields/refLabelsContext";
@@ -88,6 +89,11 @@ export function LeadsInbox({
   async function refetch(): Promise<void> {
     await list.refetch();
   }
+
+  const activity = useBulkActivityDialog("lead", () => {
+    selection.clear();
+    void refetch();
+  });
 
   const { applying, isRowBusy, bulkChange, archiveToggle } = useLeadMutations({
     refetch,
@@ -219,6 +225,7 @@ export function LeadsInbox({
               if (addFormCustomFieldDefs(dealFields).length > 0) setConvertTarget("bulk");
               else void bulkConvert([...selection.selected]);
             }}
+            onAddActivity={() => activity.handlerFor([...selection.selected])?.()}
             converting={bulkConvertPending}
             applying={applying}
             onClear={selection.clear}
@@ -251,6 +258,8 @@ export function LeadsInbox({
       </div>
 
       {list.canLoadMore && <LeadsLoadMore onClick={list.loadMore} />}
+
+      {activity.dialog}
 
       {convertTarget !== null && (
         <ConvertLeadDialog

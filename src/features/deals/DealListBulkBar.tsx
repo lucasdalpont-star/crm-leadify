@@ -17,10 +17,11 @@ interface DealListBulkBarProps {
   stages: BulkBarStage[];
   onConfirmStage: (toStageId: string) => Promise<void>;
   onConfirmArchive?: () => Promise<void>;
+  onAddActivity?: () => void;
 }
 
 export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
-  const { count, stages, onConfirmStage, onConfirmArchive } = props;
+  const { count, stages, onConfirmStage, onConfirmArchive, onAddActivity } = props;
   const [pendingStageId, setPendingStageId] = useState<string | null>(null);
   const [archivePending, setArchivePending] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -34,7 +35,7 @@ export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
         className="flex items-center gap-3 border-b bg-accent px-4 py-2"
       >
         <span className="text-sm font-medium tabular-nums text-accent-foreground">
-          {count} selected
+          {count} {count === 1 ? "selecionado" : "selecionados"}
         </span>
         <Select
           ariaLabel="Mover para etapa"
@@ -43,6 +44,11 @@ export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
           placeholder="Mover para etapa..."
           options={stages.map<SelectOption>((s) => ({ value: s.id, label: s.name }))}
         />
+        {onAddActivity ? (
+          <Button variant="outline" size="sm" onClick={onAddActivity}>
+            Adicionar atividade
+          </Button>
+        ) : null}
         {onConfirmArchive ? (
           <Button
             variant="outline"

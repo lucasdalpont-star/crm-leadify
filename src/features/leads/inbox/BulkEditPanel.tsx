@@ -13,6 +13,7 @@ export interface BulkEditPanelProps {
   assignableUsers: { id: string; name: string }[];
   onApply: (change: Change) => void;
   onConvert: () => void;
+  onAddActivity: () => void;
   converting?: boolean;
   applying?: boolean;
   onClear: () => void;
@@ -52,6 +53,7 @@ export function BulkEditPanel({
   assignableUsers,
   onApply,
   onConvert,
+  onAddActivity,
   converting = false,
   applying = false,
   onClear,
@@ -113,6 +115,10 @@ export function BulkEditPanel({
           </>
         )}
       </Menu>
+
+      <button type="button" onClick={onAddActivity} className={BTN}>
+        Adicionar atividade
+      </button>
 
       {!archived && (
         <button

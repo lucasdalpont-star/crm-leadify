@@ -4,7 +4,6 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
-import { captureServerError } from "@/features/observability/server";
 import { can } from "@/features/permissions/can";
 import { permDenied } from "@/features/permissions/denial";
 import { guardWrite } from "@/server/guardWrite";
@@ -12,12 +11,8 @@ import { createContext } from "@/server/trpc/context";
 import { type ClientError, clientErr } from "@/types/actionResult";
 import { deleteActivity } from "./activityDelete";
 import { updateActivity } from "./activityUpdate";
-import {
-  notifyOnActivityCreated,
-  notifyOnActivityReassigned,
-  readAssigneeId,
-} from "./notifyHelpers";
-import { scheduleReminder } from "./reminders";
+import { runActivityCreatedEffects } from "./createdEffects";
+import { notifyOnActivityReassigned, readAssigneeId } from "./notifyHelpers";
 import { completeActivity, createActivity } from "./repo";
 import { type ActivityCreateInput, type ActivityUpdateInput, activityUpdateInput } from "./schemas";
 
@@ -42,14 +37,7 @@ export async function createActivityAction(
   );
   if (!result.ok) return clientErr(result.error);
 
-  try {
-    await scheduleReminder(result.value.id, result.value.dueAt, SIG());
-  } catch (e) {
-    console.error("createActivityAction: reminder scheduling failed", e);
-    captureServerError(actor.id, e, { action: "createActivityAction.scheduleReminder" });
-  }
-
-  await notifyOnActivityCreated(db, { activity: result.value, actorId: actor.id, signal: SIG() });
+  await runActivityCreatedEffects(result.value, actor.id);
 
   return { ok: true, value: { id: result.value.id } };
 }

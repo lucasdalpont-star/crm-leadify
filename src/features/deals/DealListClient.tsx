@@ -42,7 +42,13 @@ type PipelineOption = { id: string; name: string; stages: Array<{ id: string; na
 
 type InitialData = Omit<
   DealListProps,
-  "onBulkStage" | "onBulkArchive" | "onUnarchive" | "visibleColumns" | "columnsMenu" | "currency"
+  | "onBulkStage"
+  | "onBulkArchive"
+  | "onActivitiesCreated"
+  | "onUnarchive"
+  | "visibleColumns"
+  | "columnsMenu"
+  | "currency"
 > & {
   pipelines: PipelineOption[];
   baseCurrency: string;
@@ -242,6 +248,7 @@ export function DealListClient({
           currency={currency}
           onBulkStage={actions.bulkStage}
           onBulkArchive={variant === "archived" ? undefined : actions.bulkArchive}
+          onActivitiesCreated={variant === "archived" ? undefined : actions.refreshList}
           onUnarchive={variant === "archived" ? actions.unarchive : undefined}
           filtered={emptiedByFilter}
           empty={

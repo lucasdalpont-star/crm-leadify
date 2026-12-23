@@ -1,0 +1,1 @@
+export const BULK_ACTIVITY_MAX_RECORDS = 500;

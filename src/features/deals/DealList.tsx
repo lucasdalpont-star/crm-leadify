@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ColumnDef } from "@/components/data-table/columnModel";
 import { RENDER_WINDOW_STEP, useRenderWindow } from "@/components/data-table/useRenderWindow";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { useBulkActivityDialog } from "@/features/activities/useBulkActivityDialog";
 import { formatCurrency } from "@/lib/formatCurrency";
 import { DealListBulkBar } from "./DealListBulkBar";
 import { DealListTableBody } from "./DealListTableBody";
@@ -22,6 +23,7 @@ export interface DealListProps {
   stages: DealListStage[];
   onBulkStage: (dealIds: string[], toStageId: string) => Promise<boolean>;
   onBulkArchive?: (dealIds: string[]) => Promise<boolean>;
+  onActivitiesCreated?: () => Promise<void>;
   visibleColumns: readonly ColumnDef[];
   columnsMenu?: React.ReactNode;
   onUnarchive?: (dealId: string) => Promise<boolean>;
@@ -32,12 +34,20 @@ export interface DealListProps {
 
 export function DealList(props: DealListProps) {
   const { pipelineId, rows, total, totalValue, stages, currency } = props;
-  const { onBulkStage, onBulkArchive, onUnarchive } = props;
+  const { onBulkStage, onBulkArchive, onUnarchive, onActivitiesCreated } = props;
   const { visibleColumns, columnsMenu, empty, filtered = false } = props;
   const { editCell } = useInlineEdit(pipelineId);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const rowWindow = useRenderWindow(rows, RENDER_WINDOW_STEP);
+  const activity = useBulkActivityDialog(
+    "deal",
+    onActivitiesCreated &&
+      (() => {
+        setSelected(new Set());
+        void onActivitiesCreated();
+      }),
+  );
 
   function saveTitle(row: DealListRow, value: string) {
     setEditingId(null);
@@ -102,8 +112,10 @@ export function DealList(props: DealListProps) {
           stages={stages}
           onConfirmStage={confirmBulkStage}
           onConfirmArchive={onBulkArchive === undefined ? undefined : confirmBulkArchive}
+          onAddActivity={activity.handlerFor(selectedIds)}
         />
       ) : null}
+      {activity.dialog}
 
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">

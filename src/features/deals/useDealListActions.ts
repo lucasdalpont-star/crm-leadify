@@ -14,6 +14,7 @@ export interface DealListActions {
   bulkStage: (dealIds: string[], toStageId: string) => Promise<boolean>;
   bulkArchive: (dealIds: string[]) => Promise<boolean>;
   unarchive: (dealId: string) => Promise<boolean>;
+  refreshList: () => Promise<void>;
 }
 
 export function useDealListActions(): DealListActions {
@@ -70,5 +71,10 @@ export function useDealListActions(): DealListActions {
     [router, reportError, queryClient],
   );
 
-  return { bulkStage, bulkArchive, unarchive };
+  const refreshList = useCallback(async (): Promise<void> => {
+    await queryClient.invalidateQueries({ queryKey: [DEAL_LIST_QUERY_ROOT] });
+    router.refresh();
+  }, [router, queryClient]);
+
+  return { bulkStage, bulkArchive, unarchive, refreshList };
 }
