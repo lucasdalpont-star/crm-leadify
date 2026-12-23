@@ -105,6 +105,7 @@ export function MapStep({
                     value={choiceToValue(state.columns[header] ?? valueToChoice("", state.target))}
                     onChange={(value) => choose(header, value)}
                     placeholder={IMP.unmapped}
+                    showScrollbar
                     options={withCreateFieldOption(
                       optionsForColumn(columnOptions, state.columns, header),
                       state.target,

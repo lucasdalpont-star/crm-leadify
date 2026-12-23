@@ -21,6 +21,15 @@ describe("Select", () => {
     { value: "b", label: "Meeting" },
   ];
 
+  it("keeps a visible scrollbar on the list when showScrollbar is set", () => {
+    render(
+      <Select value="a" onChange={vi.fn()} options={options} ariaLabel="Type" showScrollbar />,
+    );
+    fireEvent.click(screen.getByLabelText("Type"));
+    const viewport = screen.getByRole("listbox").querySelector("[data-radix-select-viewport]");
+    expect(viewport).toHaveClass("[&::-webkit-scrollbar]:block!", "[scrollbar-width:auto]!");
+  });
+
   it("shows the selected label and emits on change", () => {
     const onChange = vi.fn();
     render(<Select value="a" onChange={onChange} options={options} ariaLabel="Type" />);

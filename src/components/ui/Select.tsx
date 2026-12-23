@@ -23,9 +23,23 @@ interface SelectProps {
   triggerContent?: React.ReactNode;
   triggerTitle?: string;
   disabled?: boolean;
+  showScrollbar?: boolean;
 }
 
 const EMPTY_SENTINEL = "__empty__";
+
+const VISIBLE_SCROLLBAR = [
+  "[scrollbar-width:auto]!",
+  "[scrollbar-color:auto]!",
+  "[&::-webkit-scrollbar]:block!",
+  "[&::-webkit-scrollbar]:w-3",
+  "[&::-webkit-scrollbar-track]:bg-muted",
+  "[&::-webkit-scrollbar-thumb]:rounded-full",
+  "[&::-webkit-scrollbar-thumb]:border-2",
+  "[&::-webkit-scrollbar-thumb]:border-solid",
+  "[&::-webkit-scrollbar-thumb]:border-muted",
+  "[&::-webkit-scrollbar-thumb]:bg-muted-foreground/60",
+];
 
 function toInternal(value: string): string {
   return value === "" ? EMPTY_SENTINEL : value;
@@ -127,6 +141,7 @@ export function Select({
   triggerContent,
   triggerTitle,
   disabled,
+  showScrollbar = false,
 }: SelectProps): React.ReactNode {
   return (
     <RadixSelect.Root
@@ -156,9 +171,10 @@ export function Select({
         <RadixSelect.Content
           position="popper"
           sideOffset={4}
+          collisionPadding={8}
           className="z-50 flex max-h-[var(--radix-select-content-available-height)] flex-col overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 [transform-origin:var(--radix-select-content-transform-origin)] motion-reduce:animate-none"
         >
-          <RadixSelect.Viewport className="p-1">
+          <RadixSelect.Viewport className={cn("p-1", showScrollbar && VISIBLE_SCROLLBAR)}>
             {groupOptions(options).map((section) => (
               <SelectSection
                 key={section.key}
