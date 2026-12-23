@@ -72,6 +72,7 @@ export const orgImportBaseSchema = z.object({
 });
 
 export const orgImportGroupSchema = orgImportBaseSchema
+  .extend({ customFields: z.record(z.string(), z.unknown()).optional() })
   .partial({ name: true })
   .superRefine(requireNameOrPipedriveId);
 

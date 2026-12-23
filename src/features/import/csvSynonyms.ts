@@ -26,6 +26,8 @@ const PERSON_PARTS: SynonymTable = {
     "email comercial",
     "email profissional",
     "email principal",
+    "emails",
+    "e-mails",
   ]),
   ...spread("person", "emails.home", ["email pessoal"]),
   ...spread("person", "phones.work", [
@@ -34,10 +36,13 @@ const PERSON_PARTS: SynonymTable = {
     "fone",
     "telefone comercial",
     "telefone fixo",
+    "telefones",
+    "fones",
     "phone",
   ]),
   ...spread("person", "phones.mobile", [
     "celular",
+    "celulares",
     "whatsapp",
     "whats",
     "zap",

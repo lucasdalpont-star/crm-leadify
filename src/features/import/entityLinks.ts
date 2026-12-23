@@ -3,6 +3,7 @@ import { type AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { organizations } from "@/db/schema";
 import { createNote } from "@/features/collaboration/notesRepo";
+import { patchContactCustomField } from "@/features/contacts/contactCustomFieldPatch";
 import { updateOrg } from "@/features/contacts/orgsRepo";
 import { orgUpdateInput } from "@/features/contacts/schemas";
 import { err, ok, type Result } from "@/types/result";
@@ -21,6 +22,27 @@ function isPermissionFailure(error: AppError): boolean {
   return error.id === ERROR_IDS.PERM_DENIED || error.id === ERROR_IDS.CONTACT_NOT_FOUND;
 }
 
+async function fillBlankCustomFields(
+  tx: Tx,
+  actor: ImportActor,
+  orgId: string,
+  group: Record<string, unknown>,
+  existing: Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<Result<null, RowError[]>> {
+  const incoming = (group.customFields ?? {}) as Record<string, unknown>;
+  const current = (existing.customFields ?? {}) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(incoming)) {
+    if (current[key] !== undefined && current[key] !== null && current[key] !== "") continue;
+    const input = { entity: "organization" as const, id: orgId, key, value };
+    const result = await patchContactCustomField(tx, actor, input, signal);
+    if (result.ok) continue;
+    if (isPermissionFailure(result.error)) return ok(null);
+    return err(authorityError(result.error));
+  }
+  return ok(null);
+}
+
 export async function writeOrgFields(
   tx: Tx,
   actor: ImportActor,
@@ -34,6 +56,10 @@ export async function writeOrgFields(
     const [row] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
     if (row === undefined) return ok(null);
     existing = row;
+  }
+  if (existing !== null) {
+    const filled = await fillBlankCustomFields(tx, actor, orgId, group, existing, signal);
+    if (filled.ok === false) return filled;
   }
   const patch = orgFieldPatch(group, existing, { onlyBlank });
   if (Object.keys(patch).length === 0) return ok(null);
@@ -85,7 +111,12 @@ export async function resolveOrgLink(
     tx,
     actor,
     "organization",
-    { name, address: group.address ?? null, customFields: {}, labels: group.labels },
+    {
+      name,
+      address: group.address ?? null,
+      customFields: group.customFields ?? {},
+      labels: group.labels,
+    },
     signal,
   );
   if (created.ok === false) return created;

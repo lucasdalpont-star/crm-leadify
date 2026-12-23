@@ -5,14 +5,30 @@ import type { Db } from "@/db/client";
 import { db as prodDb } from "@/db/client";
 import { importBatches, importRows } from "@/db/schema";
 import { makeStorageClient, type StorageClient } from "@/features/files/storage";
-import { parseCsv } from "./csvParse";
+import { type ParsedCsv, parseCsv } from "./csvParse";
 import { registerBatchWorker } from "./jobRunner";
 import { publishImportProgress } from "./progress";
+import { fromRegistryExport, isRegistryExport, isRegistryTarget } from "./registryExport";
+import { ensureRegistryDefs } from "./registryFields";
 
 const PREVIEW_ROW_COUNT = 20;
 
 interface PrepareJob {
   data: { batchId: string };
+}
+
+async function readSheet(
+  db: Db,
+  batch: { source: string; targetEntity: string },
+  text: string,
+  signal: AbortSignal,
+): Promise<ParsedCsv> {
+  const parsed = parseCsv(text);
+  const target = batch.targetEntity;
+  const registry = batch.source === "csv" && isRegistryExport(parsed.headers);
+  if (!registry || !isRegistryTarget(target)) return parsed;
+  await ensureRegistryDefs(db, target, signal);
+  return fromRegistryExport(parsed, target);
 }
 
 export async function handlePrepareJob(
@@ -41,7 +57,7 @@ export async function handlePrepareJob(
     }
     signal.throwIfAborted();
 
-    const { headers, rows } = parseCsv(bytes.value.toString("utf8"));
+    const { headers, rows } = await readSheet(db, batch, bytes.value.toString("utf8"), signal);
     if (rows.length > 0) {
       await db
         .insert(importRows)

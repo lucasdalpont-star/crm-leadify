@@ -9,6 +9,7 @@ import type { ImportActor } from "./commit";
 import { tallyRows } from "./finalize";
 import { applyMapping, validateMappedRow } from "./mapRow";
 import { publishImportProgress, shouldEmit } from "./progress";
+import { applyRegistryFields } from "./registryFields";
 import { columnMappingSchema, normalizeMapping } from "./schemas";
 
 export async function validateBatch(
@@ -28,6 +29,7 @@ export async function validateBatch(
   const mapping = normalizeMapping(batch.columnMapping, target);
   const source = narrowSource(batch.source);
   const defs = target === "note" ? [] : await listDefs(db, target, { bypassCache: true }, signal);
+  const orgDefs = await listDefs(db, "organization", { bypassCache: true }, signal);
   signal.throwIfAborted();
 
   return db.transaction(async (tx) => {
@@ -56,7 +58,11 @@ export async function validateBatch(
     let lastEmitted = 0;
     for (const row of rows) {
       signal.throwIfAborted();
-      const mapped = applyMapping(row.raw, mapping, target, batch.headers ?? undefined);
+      const mapped = applyRegistryFields(
+        applyMapping(row.raw, mapping, target, batch.headers ?? undefined),
+        target,
+        { organization: orgDefs, deal: defs },
+      );
       const r = validateMappedRow(target, mapped, defs, source);
       if (r.ok) {
         await tx

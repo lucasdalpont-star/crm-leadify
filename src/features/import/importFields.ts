@@ -8,6 +8,7 @@ import {
   PIPEDRIVE_ORGANIZATION_FIELDS,
   PIPEDRIVE_PERSON_FIELDS,
 } from "./pipedriveImportFields";
+import { REGISTRY_FIELDS } from "./registryFields";
 import type { ImportTarget } from "./wizardState";
 
 export const MAX_IMPORT_CSV_BYTES = 26_214_400;
@@ -52,6 +53,12 @@ export const ENTITY_FIELDS: Record<MappableEntity, readonly StandardImportField[
   ],
   organization: [
     { field: "name", label: "Nome", required: true },
+    ...Object.values(REGISTRY_FIELDS).map(({ field, label }) => ({
+      field,
+      label,
+      required: false,
+      sources: CSV_ONLY,
+    })),
     { field: "domain", label: "Site / domínio", required: false },
     { field: "industry", label: "Setor", required: false },
     { field: "employeeCount", label: "Número de funcionários", required: false },
