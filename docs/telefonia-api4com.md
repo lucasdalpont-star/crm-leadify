@@ -4,6 +4,19 @@ Cada pessoa conecta o próprio token em Configurações > Telefonia (api4com). O
 ao lado dos telefones para quem conectou. Ao fim da ligação, a api4com chama o CRM e uma atividade
 do tipo ligação é registrada, já concluída.
 
+## Ligações discadas no Webphone e recebidas
+
+O webhook só avisa as ligações pedidas pela API. Para as demais, o serviço `worker` consulta
+`GET /calls` a cada 2 minutos com o token de cada pessoa e registra o que falta, inclusive avisos de
+webhook que se perderam. Só entram as ligações do ramal da pessoa, a partir do momento em que ela
+conectou a conta. Ao reiniciar, o worker olha os últimos 7 dias; uma parada maior que isso perde as
+ligações mais antigas.
+
+O número é comparado com os telefones dos contatos. Com um único contato, a atividade é ligada a ele
+e, se ele tiver um único negócio aberto, ao negócio. Sem contato ou com mais de um, a atividade fica
+sem vínculo e o número aparece no assunto. Atividade sem negócio conta em Desempenho, mas fica de
+fora quando se filtra por funil.
+
 ## O que cada pessoa precisa
 
 1. Token de acesso próprio, criado no portal da api4com com validade "Nunca expira".

@@ -9,8 +9,10 @@ import {
   API4COM_SIP_GATEWAY,
   API4COM_WEBHOOK_TYPES,
   API4COM_WEBHOOK_VERSION,
+  CALL_SYNC_PAGE_SIZE,
 } from "./constants";
 import {
+  callListResponse,
   callResponse,
   extensionResponse,
   integrationListResponse,
@@ -186,4 +188,27 @@ export async function placeCall(
     signal,
   );
   return r.ok ? ok(r.value.id) : r;
+}
+
+export function listCalls(
+  token: string,
+  input: { since: Date; page: number },
+  signal: AbortSignal,
+) {
+  const filter = {
+    where: { started_at: { gte: input.since.toISOString() } },
+    order: "started_at DESC",
+    limit: CALL_SYNC_PAGE_SIZE,
+  };
+  const params = new URLSearchParams({ page: String(input.page), filter: JSON.stringify(filter) });
+  return request(
+    {
+      token,
+      method: "GET",
+      path: `/calls?${params.toString()}`,
+      timeoutMs: API4COM_REQUEST_TIMEOUT_MS,
+      schema: callListResponse,
+    },
+    signal,
+  );
 }

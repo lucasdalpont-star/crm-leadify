@@ -37,14 +37,14 @@ interface PersonRow {
   phones: { value: string }[];
 }
 
-export async function findPersonByPhone(
+export async function findPersonsByPhone(
   db: DbOrTx,
   phone: string,
   signal: AbortSignal,
-): Promise<PersonHit | null> {
+): Promise<PersonHit[]> {
   const tail = phoneMatchTail(phone);
   const key = phoneKey(phone);
-  if (tail === null || key === null) return null;
+  if (tail === null || key === null) return [];
   signal.throwIfAborted();
   const rows = await db.execute(sql`SELECT p.id, p.name, p.phones FROM persons p
     WHERE p.deleted_at IS NULL AND EXISTS (
@@ -54,10 +54,18 @@ export async function findPersonByPhone(
     )
     ORDER BY p.created_at, p.id LIMIT 50`);
   signal.throwIfAborted();
-  const hit = (rows.rows as unknown as PersonRow[]).find((row) =>
-    row.phones.some((p) => phoneKey(p.value) === key),
-  );
-  return hit === undefined ? null : { id: hit.id, name: hit.name };
+  return (rows.rows as unknown as PersonRow[])
+    .filter((row) => row.phones.some((p) => phoneKey(p.value) === key))
+    .map((row) => ({ id: row.id, name: row.name }));
+}
+
+export async function findPersonByPhone(
+  db: DbOrTx,
+  phone: string,
+  signal: AbortSignal,
+): Promise<PersonHit | null> {
+  const [hit] = await findPersonsByPhone(db, phone, signal);
+  return hit ?? null;
 }
 
 async function defaultVisibility(
