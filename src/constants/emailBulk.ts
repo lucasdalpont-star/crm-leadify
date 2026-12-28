@@ -61,3 +61,11 @@ export const EMAIL_BULK_NOTES = {
   rejected: "Recusado pelo servidor de e-mail",
   noRecord: "Enviado, mas a cópia não entrou na conversa. Ela deve aparecer na sincronização.",
 } as const;
+
+export const EMAIL_BULK_ACTIVITY_TYPE_KEY = "email";
+const ACTIVITY_SUBJECT_MAX = 255;
+
+export function emailBulkActivitySubject(subject: string): string {
+  const frame = 'E-mail "" enviado'.length;
+  return `E-mail "${subject.slice(0, ACTIVITY_SUBJECT_MAX - frame)}" enviado`;
+}

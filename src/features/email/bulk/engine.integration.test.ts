@@ -10,7 +10,7 @@ import { ok } from "@/types/result";
 import { PROVIDER_CAPABILITIES } from "../provider/capabilities";
 import type { MailProvider, OutboundMessage, ProviderSendOutcome } from "../provider/types";
 import { loadAudience } from "./audience";
-import type { BulkEngineDeps } from "./claim";
+import { type BulkEngineDeps, markSent } from "./claim";
 import { runEmailBulkTick } from "./engine";
 import { getBulkCampaign, listBulkCampaigns } from "./reads";
 import { changeBulkState, createBulkCampaign } from "./store";
@@ -138,6 +138,20 @@ async function world(db: Db, emails: (string | null)[]) {
 }
 
 const many = (n: number) => Array.from({ length: n }, (_, i) => `p${i}@cliente.com`);
+
+async function activityRows(db: Db) {
+  const rows = await db.execute(sql`SELECT a.subject, t.key AS type, a.done, a.deal_id, a.person_id,
+      a.assignee_id, a.owner_id, a.all_day, a.due_at = a.done_at AS same_instant,
+      to_char(a.due_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI') AS local
+    FROM activities a JOIN activity_types t ON t.id = a.type_id ORDER BY a.due_at`);
+  return rows.rows;
+}
+
+async function crashBeforeSettling(db: Db) {
+  await db.execute(sql`DELETE FROM activities`);
+  await db.execute(sql`UPDATE email_bulk_recipients SET status = 'sending', sent_at = NULL
+    WHERE position = 0`);
+}
 
 describe("envio de e-mail em lotes", () => {
   it("mostra quem fica de fora e nao expoe contato que o perfil Padrao nao ve", async () => {
@@ -324,6 +338,104 @@ describe("envio de e-mail em lotes", () => {
       await w.tick();
       const rows = await db.execute(sql`SELECT email, reason FROM email_bulk_suppressions`);
       expect(rows.rows).toEqual([{ email: "p0@cliente.com", reason: "bounce" }]);
+    });
+  });
+
+  it("cada envio vira uma atividade de e-mail concluida do dono do negocio, sem lembrete nem aviso", async () => {
+    await withTestDb(async (db) => {
+      const w = await world(db, many(1));
+      await db.execute(sql`UPDATE deals SET owner_id = ${w.other.id}`);
+      await w.create();
+      await w.tickAt(MONDAY_NOON);
+      const recipient = await db.execute(sql`SELECT deal_id, person_id FROM email_bulk_recipients`);
+      expect(await activityRows(db)).toEqual([
+        {
+          subject: 'E-mail "Oi Pessoa 0" enviado',
+          type: "email",
+          done: true,
+          ...recipient.rows[0],
+          assignee_id: w.other.id,
+          owner_id: w.karla.id,
+          all_day: false,
+          same_instant: true,
+          local: "2026-03-09 12:00",
+        },
+      ]);
+      const deal = await db.execute(sql`SELECT last_activity_at IS NOT NULL AS last,
+        next_activity_at FROM deals`);
+      expect(deal.rows[0]).toEqual({ last: true, next_activity_at: null });
+      expect((await db.execute(sql`SELECT 1 FROM notifications`)).rows).toHaveLength(0);
+    });
+  });
+
+  it("dono do negocio inativo deixa a atividade com quem criou o lote", async () => {
+    await withTestDb(async (db) => {
+      const w = await world(db, many(1));
+      await db.execute(sql`UPDATE deals SET owner_id = ${w.other.id}`);
+      await db.execute(sql`UPDATE users SET is_active = false WHERE id = ${w.other.id}`);
+      await w.create();
+      await w.tick();
+      expect(await activityRows(db)).toMatchObject([{ assignee_id: w.karla.id }]);
+    });
+  });
+
+  it("falha, pulado e resultado incerto nao viram atividade", async () => {
+    await withTestDb(async (db) => {
+      const w = await world(db, many(3));
+      const id = await w.create();
+      await db.execute(sql`UPDATE email_bulk_campaigns SET daily_limit = 100`);
+      await db.execute(sql`INSERT INTO email_bulk_suppressions (email, reason)
+        VALUES ('p0@cliente.com', 'unsubscribe')`);
+      const error = new AppError(ERROR_IDS.IMAP_SEND_UNKNOWN, "x", {});
+      w.fake.script.push({ kind: "rejected", error }, { kind: "unknown", error });
+      for (let i = 0; i < 3; i++) await w.tick();
+      expect(await w.detail(id)).toMatchObject({ skipped: 1, failed: 2, sent: 0 });
+      expect(await activityRows(db)).toEqual([]);
+    });
+  });
+
+  it("envio recuperado apos interrupcao ganha uma atividade so, com a hora do envio", async () => {
+    await withTestDb(async (db) => {
+      const w = await world(db, many(1));
+      const id = await w.create();
+      await w.tickAt(MONDAY_NOON);
+      await crashBeforeSettling(db);
+      await w.tickAt(new Date(MONDAY_NOON.getTime() + 11 * 60_000));
+      await w.tick();
+      expect(w.fake.sent).toHaveLength(1);
+      expect(await w.detail(id)).toMatchObject({ sent: 1, failed: 0 });
+      expect(await activityRows(db)).toMatchObject([
+        { subject: 'E-mail "Oi Pessoa 0" enviado', local: "2026-03-09 12:00" },
+      ]);
+    });
+  });
+
+  it("registrar o mesmo envio de novo nao duplica a atividade", async () => {
+    await withTestDb(async (db) => {
+      const w = await world(db, many(1));
+      await w.create();
+      await w.tick();
+      const rows = await db.execute(sql`SELECT id FROM email_bulk_recipients`);
+      const recipient = { id: (rows.rows[0] as { id: string }).id, accountId: w.accountId };
+      await Promise.all([1, 2].map(() => markSent(db, recipient, null, MONDAY_NOON)));
+      expect(await activityRows(db)).toHaveLength(1);
+    });
+  });
+
+  it("erro ao criar a atividade nao reenvia nem marca o e-mail como falho", async () => {
+    await withTestDb(async (db) => {
+      const w = await world(db, many(2));
+      const id = await w.create();
+      await db.execute(sql`CREATE FUNCTION recusa_atividade() RETURNS trigger LANGUAGE plpgsql
+        AS 'BEGIN RAISE EXCEPTION ''recusada''; END'`);
+      await db.execute(sql`CREATE TRIGGER recusa_atividade BEFORE INSERT ON activities
+        FOR EACH ROW EXECUTE FUNCTION recusa_atividade()`);
+      await w.tick();
+      await crashBeforeSettling(db);
+      await w.tickAt(new Date(MONDAY_NOON.getTime() + 30 * 60_000));
+      expect(w.fake.sent.map((m) => m.to[0])).toEqual(["p0@cliente.com", "p1@cliente.com"]);
+      expect(await w.detail(id)).toMatchObject({ sent: 2, failed: 0, status: "completed" });
+      expect(await activityRows(db)).toEqual([]);
     });
   });
 });

@@ -12,6 +12,7 @@ import { randomIntervalMs } from "@/features/whatsapp/bulk/schedule";
 import type { Result } from "@/types/result";
 import type { MailProvider } from "../provider/types";
 import { decideBulkSend } from "./schedule";
+import { recordSentActivity } from "./sentActivity";
 
 export interface BulkEngineDeps {
   db: Db;
@@ -64,13 +65,17 @@ export async function markSent(
   providerMessageId: string | null,
   now: Date,
 ): Promise<void> {
-  const rows = await db.execute(sql`SELECT id FROM email_messages
-    WHERE account_id = ${recipient.accountId}::uuid AND provider_message_id = ${providerMessageId}`);
-  const messageId = (rows.rows[0] as { id: string } | undefined)?.id ?? null;
-  await db.execute(sql`UPDATE email_bulk_recipients SET status = 'sent',
-      sent_at = ${now.toISOString()}::timestamptz, message_id = ${messageId}::uuid,
-      error = ${messageId === null ? EMAIL_BULK_NOTES.noRecord : null}
-    WHERE id = ${recipient.id}::uuid`);
+  await db.transaction(async (tx) => {
+    const rows = await tx.execute(sql`SELECT id FROM email_messages
+      WHERE account_id = ${recipient.accountId}::uuid
+        AND provider_message_id = ${providerMessageId}`);
+    const messageId = (rows.rows[0] as { id: string } | undefined)?.id ?? null;
+    const settled = await tx.execute(sql`UPDATE email_bulk_recipients SET status = 'sent',
+        sent_at = ${now.toISOString()}::timestamptz, message_id = ${messageId}::uuid,
+        error = ${messageId === null ? EMAIL_BULK_NOTES.noRecord : null}
+      WHERE id = ${recipient.id}::uuid AND status <> 'sent' RETURNING id`);
+    if (settled.rows.length > 0) await recordSentActivity(tx, recipient.id);
+  });
 }
 
 export async function markFailed(
