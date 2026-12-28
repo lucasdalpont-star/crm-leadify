@@ -36,6 +36,12 @@ function byName(listed: readonly ListedImapFolder[], candidates: readonly string
   return null;
 }
 
+export function withSingleInbox(listed: readonly ListedImapFolder[]): ListedImapFolder[] {
+  const isInbox = (folder: ListedImapFolder) => folder.name.toUpperCase() === IMAP_INBOX_FOLDER;
+  const attributes = [...new Set(listed.filter(isInbox).flatMap((folder) => folder.attributes))];
+  return [{ name: IMAP_INBOX_FOLDER, attributes }, ...listed.filter((f) => !isInbox(f))];
+}
+
 export function resolveImapFolderRoles(listed: readonly ListedImapFolder[]): ImapFolderRoles {
   return {
     inbox: IMAP_INBOX_FOLDER,

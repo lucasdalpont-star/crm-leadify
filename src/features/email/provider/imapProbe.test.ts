@@ -1,5 +1,6 @@
 import type { ListResponse } from "imapflow";
 import { expect, it } from "vitest";
+import { assertInbox } from "../imapConnectSupport";
 import { type ImapProbeClient, makeImapProbe } from "./imapClient";
 import type { ImapCredentials } from "./imapCredentials";
 
@@ -125,4 +126,31 @@ it("anchors the role folders without expunging messages flagged deleted", async 
     uidValidity: 9,
     uidNext: 1,
   });
+});
+
+it.each([
+  ["under another casing", ["Inbox", "Sent", "Trash"]],
+  ["not at all", ["Sent", "Trash"]],
+  ["twice", ["Inbox", "INBOX", "Sent", "Trash"]],
+])("reports one anchored INBOX when LIST returns it %s", async (_case, listedPaths) => {
+  const boxes = new Map<string, FakeBox>([
+    ["INBOX", { uidValidity: 7, uidNext: 3, exists: 2, deleted: new Set() }],
+    ["Sent", { uidValidity: 8, uidNext: 1, exists: 0, deleted: new Set() }],
+    ["Trash", { uidValidity: 9, uidNext: 1, exists: 0, deleted: new Set() }],
+  ]);
+  const base = fakeMailboxClient(boxes);
+  const probe = makeImapProbe(() => ({
+    ...base,
+    list: () => Promise.resolve(listedPaths.map(listed)),
+  }));
+
+  const result = await probe(credentials, "imap.example.com", AbortSignal.timeout(2000));
+
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  expect(assertInbox(result.value).ok).toBe(true);
+  expect(result.value.folders.filter((f) => f.path.toUpperCase() === "INBOX")).toEqual([
+    { path: "INBOX", attributes: [], uidValidity: 7, uidNext: 3 },
+  ]);
+  expect(result.value.folders.map((f) => f.path).sort()).toEqual(["INBOX", "Sent", "Trash"]);
 });

@@ -3,7 +3,7 @@ import { IMAP_CONNECT_TIMEOUT_MS, IMAP_SOCKET_TIMEOUT_MS } from "@/constants/ema
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
 import type { ImapCredentials } from "./imapCredentials";
-import { type ListedImapFolder, resolveImapFolderRoles } from "./imapFolders";
+import { type ListedImapFolder, resolveImapFolderRoles, withSingleInbox } from "./imapFolders";
 
 export interface ImapFolderProbe {
   path: string;
@@ -230,7 +230,7 @@ export function makeImapProbe(clientFor: ImapProbeClientFactory): ImapProbeFn {
     try {
       await client.connect();
       signal.throwIfAborted();
-      const listed = toListed(await client.list());
+      const listed = withSingleInbox(toListed(await client.list()));
       signal.throwIfAborted();
       const roles = resolveImapFolderRoles(listed);
       const probes: ImapFolderProbe[] = listed.map((folder) => ({
