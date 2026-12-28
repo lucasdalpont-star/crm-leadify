@@ -2,6 +2,7 @@ import type { PgBoss as PgBossType } from "pg-boss";
 import { env } from "@/config/env";
 import { registerReminderWorker } from "@/features/activities/reminders";
 import { registerBrevoSyncJob } from "@/features/brevo/job";
+import { registerEmailBulkJob } from "@/features/email/bulk/job";
 import { registerEmailJobs } from "@/features/email/workerJobs";
 import { registerReaperJob } from "@/features/files/reaper";
 import { registerImportWorkers } from "@/features/import/registerImportWorkers";
@@ -26,6 +27,7 @@ export async function registerAllJobs(boss: PgBossType): Promise<void> {
   await registerDealSearchJobs(boss);
   await registerXSyncJob(boss);
   await registerWhatsAppBulkJob(boss);
+  await registerEmailBulkJob(boss);
 }
 
 export async function startWorker(): Promise<PgBossType> {

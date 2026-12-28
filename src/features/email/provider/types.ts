@@ -29,6 +29,7 @@ export interface OutboundMessage {
   providerThreadId: string | null;
   attachments: MimeAttachment[];
   attemptId: string;
+  listUnsubscribeUrl?: string;
 }
 
 export type ProviderSendOutcome =

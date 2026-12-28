@@ -22,6 +22,7 @@ export const PGBOSS_QUEUE_BREVO_SYNC = "brevo.sync";
 export const PGBOSS_QUEUE_X_SYNC = "x.sync";
 export const PGBOSS_QUEUE_X_CHAT_BACKFILL = "x-chat-backfill";
 export const PGBOSS_QUEUE_WHATSAPP_BULK_TICK = "whatsapp.bulk-tick";
+export const PGBOSS_QUEUE_EMAIL_BULK_TICK = "email.bulk-tick";
 
 export const PGBOSS_QUEUE_IMPORT_PREPARE = "import.prepare";
 export const PGBOSS_QUEUE_IMPORT_VALIDATE = "import.validate";

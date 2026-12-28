@@ -71,6 +71,7 @@ export function buildMime(args: {
   inReplyTo?: string;
   references?: string;
   attachments?: MimeAttachment[];
+  listUnsubscribeUrl?: string;
 }): string {
   const to = args.to.map(sanitizeHeaderValue).join(", ");
   const cc = (args.cc ?? []).map(sanitizeHeaderValue).join(", ");
@@ -88,6 +89,12 @@ export function buildMime(args: {
   }
   if (args.references !== undefined) {
     headers.push(`References: ${sanitizeHeaderValue(args.references)}`);
+  }
+  if (args.listUnsubscribeUrl !== undefined) {
+    headers.push(
+      `List-Unsubscribe: <${sanitizeHeaderValue(args.listUnsubscribeUrl)}>`,
+      "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
+    );
   }
   headers.push("MIME-Version: 1.0");
 

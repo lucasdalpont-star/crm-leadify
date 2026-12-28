@@ -177,6 +177,7 @@ async function deliver(
       providerThreadId,
       attachments: attResult.value,
       attemptId: attempt.id,
+      listUnsubscribeUrl: payload.listUnsubscribeUrl,
     },
     signal: run.signal,
   });

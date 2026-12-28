@@ -124,9 +124,15 @@ export function imapProvider(
       if (!sent.ok) return ok(smtpFailure(sent.error));
       const sentFolder = config.folders.sent;
       if (sentFolder !== null && capabilities.savesSentCopy) {
-        const appended = await withSession(config, deps, signal, (session) =>
-          session.append(sentFolder, built.raw, signal),
-        );
+        const appended = await withSession(config, deps, signal, async (session) => {
+          const saved = await session.searchByMessageId(
+            sentFolder,
+            message.messageIdHeader,
+            signal,
+          );
+          if (saved.ok && saved.value.length > 0) return ok(undefined);
+          return session.append(sentFolder, built.raw, signal);
+        });
         if (!appended.ok) {
           console.error("[imap send] sent copy failed", { code: appended.error.id });
         }

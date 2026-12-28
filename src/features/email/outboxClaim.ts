@@ -23,6 +23,7 @@ export interface SendPayload {
   trackOpens?: boolean;
   trackLinks?: boolean;
   attachments?: PayloadAttachment[];
+  listUnsubscribeUrl?: string;
   linkPersonId?: string | null;
   linkDealId?: string | null;
   visibility?: "private" | "shared" | null;

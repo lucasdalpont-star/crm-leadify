@@ -28,6 +28,7 @@ export interface SendEmailArgs {
   provider: MailProvider;
   storage: StorageClient;
   input: SendEmailInput;
+  listUnsubscribeUrl?: string;
   signal: AbortSignal;
 }
 
@@ -115,6 +116,7 @@ async function runSend(
         trackOpens: resolvedTrackOpens,
         trackLinks: resolvedTrackLinks,
         attachments: resolvedAttachments.length > 0 ? resolvedAttachments : undefined,
+        listUnsubscribeUrl: args.listUnsubscribeUrl,
         linkPersonId: input.linkPersonId ?? null,
         linkDealId: input.linkDealId ?? null,
         visibility: input.visibility ?? null,

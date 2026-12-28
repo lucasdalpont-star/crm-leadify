@@ -1,10 +1,11 @@
 "use client";
-import { Archive, Inbox, type LucideIcon, Pencil, Send, SendHorizontal } from "lucide-react";
+import { Archive, Inbox, type LucideIcon, Mails, Pencil, Send, SendHorizontal } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type React from "react";
 import { Tip } from "@/components/ui/tooltip";
 import { STRINGS } from "@/constants/strings";
+import { BULK_EMAIL_PATH, BULK_EMAIL_STRINGS } from "@/features/email/bulk/ui/strings";
 import { WA_INBOX_PATH } from "@/features/whatsapp/ui/routes";
 import { WA_STRINGS } from "@/features/whatsapp/ui/strings";
 import { WhatsAppAccountRailLinks } from "@/features/whatsapp/ui/WhatsAppAccountRailLinks";
@@ -34,6 +35,7 @@ function deriveActive(
   params: URLSearchParams,
 ): { folder: FolderKey | null; composeActive: boolean } {
   if (pathname === COMPOSE_PATH) return { folder: null, composeActive: true };
+  if (pathname.startsWith(BULK_EMAIL_PATH)) return { folder: null, composeActive: false };
   if (pathname.startsWith(X_INBOX_PREFIX) || whatsAppRoute(pathname).on)
     return { folder: null, composeActive: false };
   if (pathname.startsWith("/inbox/")) return { folder: "inbox", composeActive: false };
@@ -141,6 +143,21 @@ export function InboxFolderRail({
             </Link>
           );
         })}
+      {emailAvailable && choices.length > 0 && (
+        <Link
+          href={BULK_EMAIL_PATH}
+          aria-current={pathname.startsWith(BULK_EMAIL_PATH) ? "page" : undefined}
+          className={cn(
+            "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm",
+            pathname.startsWith(BULK_EMAIL_PATH)
+              ? "bg-accent font-medium text-accent-foreground"
+              : "text-foreground hover:bg-accent",
+          )}
+        >
+          <Mails aria-hidden="true" className="h-4 w-4" />
+          <span>{BULK_EMAIL_STRINGS.link}</span>
+        </Link>
+      )}
       {emailAvailable && teams.length > 0 && (
         <MailboxRailTree
           teams={teams}

@@ -30,6 +30,7 @@ function mimeFor(message: OutboundMessage): string {
     inReplyTo: message.inReplyTo,
     references: message.references,
     attachments: message.attachments.length > 0 ? message.attachments : undefined,
+    listUnsubscribeUrl: message.listUnsubscribeUrl,
   });
 }
 

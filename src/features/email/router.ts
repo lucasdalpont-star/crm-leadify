@@ -3,6 +3,7 @@ import { INBOX_PAGE_SIZE } from "@/constants/inbox";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { unwrap } from "@/server/unwrap";
 import { listActorMailboxes } from "./actorMailboxes";
+import { emailBulkRouter } from "./bulk/router";
 import { listDraftsForDeal, listDraftsForPerson } from "./draftEntityReads";
 import { listDrafts } from "./draftRepo";
 import * as emailReads from "./emailReads";
@@ -45,6 +46,7 @@ const folderPageInput = z.object({
 });
 
 export const emailRouter = router({
+  bulk: emailBulkRouter,
   mailboxes: protectedProcedure.query(({ ctx }) => listActorMailboxes(ctx.db, ctx.actor.id, SIG())),
   mailboxSyncPhase: protectedProcedure
     .input(z.object({ mailbox: z.uuid().optional() }))

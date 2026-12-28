@@ -17,6 +17,18 @@ export interface SmtpFailure {
 interface Coded {
   code?: unknown;
   responseCode?: unknown;
+  response?: unknown;
+}
+
+const SMTP_RESPONSE_MAX = 300;
+
+function smtpDetail(e: unknown): Record<string, unknown> {
+  const { code, response } = coded(e);
+  return {
+    smtpStatus: responseCode(e),
+    smtpCode: typeof code === "string" ? code : null,
+    smtpResponse: typeof response === "string" ? response.slice(0, SMTP_RESPONSE_MAX) : null,
+  };
 }
 
 function coded(e: unknown): Coded {
@@ -33,19 +45,26 @@ export function classifySmtpFailure(e: unknown): SmtpFailure {
   if (code !== null && code >= 500 && code < 600) {
     return {
       kind: "rejected",
-      error: new AppError(ERROR_IDS.IMAP_SEND_REJECTED, "smtp rejected the message", { code }),
+      error: new AppError(ERROR_IDS.IMAP_SEND_REJECTED, "smtp rejected the message", {
+        code,
+        ...smtpDetail(e),
+      }),
     };
   }
   if (code !== null && code >= 400 && code < 500) {
     return {
       kind: "retry_later",
-      error: new AppError(ERROR_IDS.IMAP_SEND_UNKNOWN, "smtp asked to retry later", { code }),
+      error: new AppError(ERROR_IDS.IMAP_SEND_UNKNOWN, "smtp asked to retry later", {
+        code,
+        ...smtpDetail(e),
+      }),
     };
   }
   return {
     kind: "unknown",
     error: new AppError(ERROR_IDS.IMAP_SEND_UNKNOWN, "smtp outcome unknown", {
       code: coded(e).code,
+      ...smtpDetail(e),
     }),
   };
 }
@@ -89,6 +108,7 @@ export function buildImapOutbound(message: OutboundMessage): ImapOutbound {
     inReplyTo: message.inReplyTo,
     references: headerReferences(message),
     attachments: message.attachments.length > 0 ? message.attachments : undefined,
+    listUnsubscribeUrl: message.listUnsubscribeUrl,
   });
   const messageId = bareMessageId(message.messageIdHeader);
   const root = message.references?.trim().split(/\s+/)[0];
