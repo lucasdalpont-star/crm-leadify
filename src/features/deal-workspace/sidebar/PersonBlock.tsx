@@ -35,8 +35,10 @@ export function PersonBlock({
   customFieldDefs = [],
   currency,
   onSaved,
+  dealId = null,
 }: {
   person: Person;
+  dealId?: string | null;
   bulkEditing?: boolean;
   onExitBulk?: () => void;
   onSaved?: () => void;
@@ -138,7 +140,12 @@ export function PersonBlock({
             phones.length === 0 ? (
               "-"
             ) : (
-              <ContactPointsValue points={phones} kind="Phone" onLabelChange={changePhoneLabel} />
+              <ContactPointsValue
+                points={phones}
+                kind="Phone"
+                onLabelChange={changePhoneLabel}
+                callTarget={{ personId: person.id, dealId }}
+              />
             )
           }
           empty={phones.length === 0}

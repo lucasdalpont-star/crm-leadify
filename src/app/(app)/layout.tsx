@@ -27,6 +27,8 @@ import { CommandPalette } from "@/features/search/ui/CommandPalette";
 import { BaseCurrencyProvider } from "@/features/settings/BaseCurrencyProvider";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
 import { GlobalShortcuts } from "@/features/shortcuts/GlobalShortcuts";
+import { findAccount } from "@/features/telephony/accounts";
+import { TelephonyProvider } from "@/features/telephony/TelephonyProvider";
 import { AppearanceScript } from "@/features/theme/AppearanceScript";
 import { appearanceSeedScript, parseAppearance } from "@/features/theme/appearance";
 import { canManageWhatsApp } from "@/features/whatsapp/access";
@@ -45,10 +47,11 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   const navExpanded = jar.get(NAV_PREF_COOKIE)?.value === "1";
   const actorId = ctx.actor.id;
   const whatsAppEnabled = isWhatsAppEnabled();
-  const [prefs, baseCurrency] = await timed("layout.prefs", () =>
+  const [prefs, baseCurrency, telephonyAccount] = await timed("layout.prefs", () =>
     Promise.all([
       getPreferencesForActor(db, actorId),
       readBaseCurrency(db, AbortSignal.timeout(8000)),
+      findAccount(db, actorId, AbortSignal.timeout(8000)),
     ]),
   );
   return (
@@ -73,36 +76,38 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                     canManage={whatsAppEnabled && canManageWhatsApp(ctx.actor)}
                   >
                     <BaseCurrencyProvider currency={baseCurrency}>
-                      <FollowUpPromptProvider>
-                        <div data-density={prefs.density} className="flex h-screen flex-col">
-                          <CsrfRefresher hasCsrf={hasCsrf} />
-                          <ReconnectBanner />
-                          <TopBar
-                            userId={ctx.actor.id}
-                            userName={ctx.actor.name}
-                            avatarUrl={ctx.actor.avatarUrl}
-                            appearance={parseAppearance(prefs.ui.appearance)}
-                          />
-                          <div className="flex min-h-0 flex-1">
-                            <LeftNav
-                              initialExpanded={navExpanded}
-                              whatsAppEnabled={whatsAppEnabled}
-                              inboxBadge={
-                                <InboxNavBadge selfActorId={ctx.actor.id} channel="email" />
-                              }
-                              whatsAppBadge={
-                                <InboxNavBadge selfActorId={ctx.actor.id} channel="whatsapp" />
-                              }
+                      <TelephonyProvider connected={telephonyAccount !== null}>
+                        <FollowUpPromptProvider>
+                          <div data-density={prefs.density} className="flex h-screen flex-col">
+                            <CsrfRefresher hasCsrf={hasCsrf} />
+                            <ReconnectBanner />
+                            <TopBar
+                              userId={ctx.actor.id}
+                              userName={ctx.actor.name}
+                              avatarUrl={ctx.actor.avatarUrl}
+                              appearance={parseAppearance(prefs.ui.appearance)}
                             />
-                            <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
-                              {children}
-                            </main>
+                            <div className="flex min-h-0 flex-1">
+                              <LeftNav
+                                initialExpanded={navExpanded}
+                                whatsAppEnabled={whatsAppEnabled}
+                                inboxBadge={
+                                  <InboxNavBadge selfActorId={ctx.actor.id} channel="email" />
+                                }
+                                whatsAppBadge={
+                                  <InboxNavBadge selfActorId={ctx.actor.id} channel="whatsapp" />
+                                }
+                              />
+                              <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
+                                {children}
+                              </main>
+                            </div>
+                            <CommandPalette />
+                            <GlobalShortcuts />
+                            <Toaster />
                           </div>
-                          <CommandPalette />
-                          <GlobalShortcuts />
-                          <Toaster />
-                        </div>
-                      </FollowUpPromptProvider>
+                        </FollowUpPromptProvider>
+                      </TelephonyProvider>
                     </BaseCurrencyProvider>
                   </WhatsAppAccessProvider>
                 </XDmsEnabledProvider>

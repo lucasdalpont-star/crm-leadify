@@ -86,6 +86,7 @@ export function DealPersonSection({
       <>
         <PersonSection
           person={person}
+          dealId={dealId}
           menuItems={[
             { label: menu.switchPerson, onSelect: () => setSwitchOpen(true) },
             {

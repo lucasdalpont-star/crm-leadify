@@ -48,6 +48,7 @@ export * from "./release";
 export * from "./savedFilters";
 export * from "./stages";
 export * from "./system";
+export * from "./telephony";
 export * from "./userPreferences";
 export * from "./whatsapp";
 export * from "./whatsappBulk";

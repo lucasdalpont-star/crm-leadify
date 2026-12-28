@@ -1,0 +1,16 @@
+export const API4COM_BASE_URL = "https://api.api4com.com/api/v1";
+export const API4COM_GATEWAY = "leadify-crm";
+export const API4COM_SIP_GATEWAY = "sippulse";
+export const API4COM_WEBHOOK_VERSION = "v1.8";
+export const API4COM_WEBHOOK_TYPES = ["channel-answer", "channel-hangup"] as const;
+export const API4COM_CALL_TIMEOUT_MS = 90_000;
+export const API4COM_REQUEST_TIMEOUT_MS = 15_000;
+export const CALL_ACTION_TIMEOUT_MS = 100_000;
+export const CALL_IN_PROGRESS_WINDOW_MS = 95_000;
+export const WEBHOOK_PROCESS_TIMEOUT_MS = 10_000;
+export const WEBHOOK_SECRET_BYTES = 32;
+export const TELEPHONY_WEBHOOK_PATH = "/api/telephony/webhook";
+export const TELEPHONY_SETTINGS_PATH = "/settings/telephony";
+export const CALL_ACTIVITY_TYPE_KEY = "call";
+export const TOKEN_MIN_LENGTH = 16;
+export const TOKEN_MAX_LENGTH = 500;

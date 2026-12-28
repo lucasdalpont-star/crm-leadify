@@ -8,8 +8,8 @@ import {
   loadWebhookAccount,
   processWebhook,
   runMediaJobs,
-  secretMatches,
 } from "@/features/whatsapp/webhookHandler";
+import { secretMatches } from "@/utils/secretMatches";
 
 const paramsSchema = z.object({ accountId: z.uuid(), secret: z.string().min(8).max(200) });
 

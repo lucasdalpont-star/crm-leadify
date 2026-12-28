@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import type { MediaStorageClient } from "@/features/files/storage";
@@ -13,14 +12,6 @@ export interface WebhookAccount {
   id: string;
   instanceName: string;
   webhookSecret: string;
-}
-
-export function secretMatches(expected: string, provided: string): boolean {
-  const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(provided, "utf8");
-  const sameLength = a.length === b.length;
-  const equal = timingSafeEqual(a, sameLength ? b : a);
-  return sameLength && equal;
 }
 
 export async function loadWebhookAccount(

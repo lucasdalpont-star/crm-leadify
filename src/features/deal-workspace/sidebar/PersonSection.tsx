@@ -22,8 +22,10 @@ export function PersonSection({
   currency,
   showLabels = false,
   onSaved,
+  dealId,
 }: {
   person: Person;
+  dealId?: string;
   menuItems: SectionHeaderMenuItem[];
   bulkEditing: boolean;
   onStartBulk: () => void;
@@ -63,6 +65,7 @@ export function PersonSection({
         customFieldDefs={customFieldDefs}
         currency={currency}
         onSaved={onSaved}
+        dealId={dealId}
       />
       {showLabels && !bulkEditing ? (
         <ContactLabelsControl entityType="person" entityId={person.id} labels={person.labels} />

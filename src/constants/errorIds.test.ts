@@ -39,6 +39,7 @@ describe("error IDs", () => {
       "EMAIL",
       "IMAP",
       "WA",
+      "TEL",
     ];
     for (const id of Object.values(ERROR_IDS)) {
       const m = /^E_([A-Z]+)_(\d{3})$/.exec(id);

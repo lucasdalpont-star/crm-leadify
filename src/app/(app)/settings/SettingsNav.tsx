@@ -7,6 +7,7 @@ import {
   Mail,
   MailCheck,
   MessageCircle,
+  Phone,
   Plug,
   ShieldCheck,
   Sparkles,
@@ -23,6 +24,8 @@ import { SecondaryNavLink } from "@/components/navigation/SecondaryNavLink";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 import { STRINGS } from "@/constants/strings";
+import { TELEPHONY_SETTINGS_PATH } from "@/features/telephony/constants";
+import { TELEPHONY_STRINGS } from "@/features/telephony/strings";
 import { WA_SETTINGS_PATH } from "@/features/whatsapp/ui/routes";
 import { WA_STRINGS } from "@/features/whatsapp/ui/strings";
 
@@ -44,6 +47,7 @@ const MY_ACCOUNT: NavSection = {
     { href: "/settings/email-sync", label: STRINGS.settings.emailSync, icon: MailCheck },
     { href: "/settings/email", label: STRINGS.settings.emailTemplates, icon: Mail },
     { href: "/settings/connections", label: STRINGS.settings.connectedApps, icon: Plug },
+    { href: TELEPHONY_SETTINGS_PATH, label: TELEPHONY_STRINGS.nav, icon: Phone },
   ],
 };
 

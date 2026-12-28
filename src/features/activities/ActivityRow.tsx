@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ACTIVITY_PRIORITIES, isActivityPriorityKey } from "@/constants/activityPriorities";
 import { OwnerBadge } from "@/features/identity/OwnerBadge";
+import { CallButton } from "@/features/telephony/CallButton";
 import { cn } from "@/lib/utils";
 import { ActivityTypeIcon } from "./ActivityTypeIcon";
 import type { ActivityTableRow } from "./activityRows";
@@ -132,9 +133,14 @@ export function ActivityRow({
       </td>
       <td className="px-3 py-2 text-muted-foreground">
         {row.personPhone !== null ? (
-          <a href={`tel:${row.personPhone}`} onClick={(e) => e.stopPropagation()}>
-            {row.personPhone}
-          </a>
+          <span className="inline-flex items-center">
+            <a href={`tel:${row.personPhone}`} onClick={(e) => e.stopPropagation()}>
+              {row.personPhone}
+            </a>
+            {row.personId !== null && (
+              <CallButton personId={row.personId} dealId={row.dealId} phone={row.personPhone} />
+            )}
+          </span>
         ) : (
           "-"
         )}
