@@ -19,11 +19,33 @@ export const callResponse = z.object({ id: z.string().min(1) });
 
 export const hangupPayload = z.object({
   eventType: z.literal("channel-hangup"),
+  id: z.string().min(1).max(200).optional().catch(undefined),
   duration: z.coerce.number().int().min(0).catch(0),
   hangupCause: z.string().max(100).catch(""),
   recordUrl: z.string().max(2000).nullish(),
   metadata: z.object({ callRef: z.uuid() }),
 });
+
+export const callListResponse = z.object({
+  data: z.array(z.unknown()),
+  meta: z.object({ nextPage: z.number().nullish() }).default({}),
+});
+
+export const listedCall = z.object({
+  id: z.coerce.string().min(1).max(200),
+  call_type: z.string().catch(""),
+  started_at: z.coerce.date(),
+  ended_at: z.coerce.date().nullable().catch(null),
+  from: z.coerce.string().max(100).catch(""),
+  to: z.coerce.string().max(100).catch(""),
+  duration: z.coerce.number().int().min(0).catch(0),
+  hangup_cause: z.string().max(100).catch(""),
+  record_url: z.string().max(2000).nullish().catch(null),
+  email: z.string().max(320).catch(""),
+  metadata: z.object({ callRef: z.uuid().optional().catch(undefined) }).catch({}),
+});
+
+export type ListedCall = z.infer<typeof listedCall>;
 
 export type HangupPayload = z.infer<typeof hangupPayload>;
 

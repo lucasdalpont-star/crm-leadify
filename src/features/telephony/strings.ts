@@ -3,7 +3,8 @@ import { ERROR_IDS } from "@/constants/errorIds";
 export const TELEPHONY_STRINGS = {
   nav: "Telefonia (api4com)",
   title: "Telefonia (api4com)",
-  description: "Conecte o seu token para ligar direto do CRM e registrar as ligações.",
+  description:
+    "Conecte o seu token para ligar direto do CRM. As ligações do seu ramal, feitas ou recebidas, são registradas como atividade.",
   tokenLabel: "Token de acesso da api4com",
   tokenHint:
     "No portal da api4com, abra Tokens de acesso, crie um novo com validade Nunca expira e cole aqui.",
