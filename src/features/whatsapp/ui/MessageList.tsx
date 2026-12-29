@@ -24,6 +24,7 @@ interface MessageListProps {
   onReact: (message: WhatsAppMessageRow, emoji: string) => void;
   onCopy: (message: WhatsAppMessageRow) => void;
   changes?: MessageChangeHandlers;
+  onFavorite?: (message: WhatsAppMessageRow) => void;
   className?: string;
 }
 
@@ -115,6 +116,7 @@ export function MessageList(props: MessageListProps): React.ReactNode {
                     onReact={props.onReact}
                     onCopy={props.onCopy}
                     changes={props.changes}
+                    onFavorite={props.onFavorite}
                     onJumpTo={jumpTo}
                   />
                 ))}

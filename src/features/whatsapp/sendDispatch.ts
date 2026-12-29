@@ -1,5 +1,5 @@
 import type { AppError } from "@/constants/errorIds";
-import type { WhatsAppSendableKind } from "@/constants/whatsapp";
+import { WHATSAPP_STICKER_MIME, type WhatsAppSendableKind } from "@/constants/whatsapp";
 import type { Result } from "@/types/result";
 import type { EvolutionClient, SentMessage } from "./evolutionClient";
 import type { QuotedRef } from "./evolutionPayloads";
@@ -26,7 +26,16 @@ export function dispatchSend(
   if (input.kind === "voice")
     return evo.sendAudio({ instanceName, number, base64, quoted }, signal);
   if (input.kind === "sticker")
-    return evo.sendSticker({ instanceName, number, base64, quoted }, signal);
+    return evo.sendSticker(
+      {
+        instanceName,
+        number,
+        base64,
+        alreadyWebp: input.file.mime === WHATSAPP_STICKER_MIME,
+        quoted,
+      },
+      signal,
+    );
   return evo.sendMedia(
     {
       instanceName,

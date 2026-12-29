@@ -37,6 +37,21 @@ const media = (over: Partial<NonNullable<WhatsAppMessageRow["media"]>> = {}) => 
   ...over,
 });
 
+describe("MessageContent stickers", () => {
+  it("shows received stickers as pictures and explains the ones a browser cannot draw", () => {
+    const sticker = (mime: string) => ({
+      ...base,
+      type: "sticker" as const,
+      media: media({ mime }),
+    });
+    const { rerender } = render(<MessageContent message={sticker("image/webp")} />);
+    expect(screen.getByRole("img", { name: "Figurinha" })).toBeInTheDocument();
+    rerender(<MessageContent message={sticker("application/was")} />);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText(/não exibe/)).toBeInTheDocument();
+  });
+});
+
 describe("MessageContent", () => {
   it("renders text with clickable links and keeps line breaks", () => {
     render(<MessageContent message={{ ...base, text: "veja https://exemplo.com\nfim" }} />);

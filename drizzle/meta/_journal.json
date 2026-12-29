@@ -722,6 +722,13 @@
       "when": 1798572679746,
       "tag": "0102_whatsapp_message_edit_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1798572920155,
+      "tag": "0103_whatsapp_stickers",
+      "breakpoints": true
     }
   ]
 }

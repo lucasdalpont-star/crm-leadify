@@ -9,7 +9,7 @@ import { memberOf, whatsAppAccountNotFound } from "./access";
 import { publishWhatsAppConversationUpdated } from "./events";
 import type { EvolutionClient } from "./evolutionClient";
 import type { QuotedRef } from "./evolutionPayloads";
-import { mediaKeyFor } from "./media";
+import { mediaHash, mediaKeyFor } from "./media";
 import { phoneFromJid } from "./phone";
 import { dispatchSend } from "./sendDispatch";
 import { readableSendError } from "./sendFailure";
@@ -104,10 +104,11 @@ async function insertPending(
   await db.transaction(async (tx) => {
     await tx.execute(sql`INSERT INTO whatsapp_messages
         (id, conversation_id, wa_message_id, direction, type, text, media_key, media_mime, media_name,
-         media_size, quoted_wa_message_id, status, sent_at, sent_by_user_id)
+         media_size, media_sha256, quoted_wa_message_id, status, sent_at, sent_by_user_id)
       VALUES (${a.id}::uuid, ${a.conversationId}::uuid, ${`pending-${a.id}`}, 'outbound',
         ${a.input.kind}::whatsapp_message_type, ${trimmedText(a.input.text)}, ${a.mediaKey},
         ${file?.mime ?? null}, ${file?.name ?? null}, ${file?.bytes.length ?? null},
+        ${file === null ? null : mediaHash(file.bytes)},
         ${a.quoted?.waMessageId ?? null}, 'pending', now(), ${a.actorId}::uuid)`);
     await tx.execute(sql`UPDATE whatsapp_conversations SET last_message_at = now(),
         last_message_preview = ${previewOf(a.input)}, unread_count = 0, archived_at = NULL,

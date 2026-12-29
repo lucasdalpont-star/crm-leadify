@@ -109,3 +109,7 @@ export const WHATSAPP_AVATAR_TICK_TIMEOUT_MS = 5 * 60_000;
 export const WHATSAPP_EDIT_WINDOW_MS = 15 * 60_000;
 export const WHATSAPP_DELETE_WINDOW_MS = 48 * 60 * 60_000;
 export const WHATSAPP_DELETED_LABEL = "Mensagem apagada";
+export const WHATSAPP_STICKER_SIZE = 512;
+export const WHATSAPP_STICKER_MIME = "image/webp";
+export const WHATSAPP_STICKER_FILE_NAME = "figurinha";
+export const WHATSAPP_STICKER_LIST_LIMIT = 60;

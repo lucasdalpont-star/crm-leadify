@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import {
@@ -31,6 +32,10 @@ const FALLBACK_MIME = "application/octet-stream";
 
 export function mediaKeyFor(accountId: string, messageId: string): string {
   return `${WHATSAPP_MEDIA_KEY_PREFIX}/${accountId}/${messageId}`;
+}
+
+export function mediaHash(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex");
 }
 
 export function decodeBase64(raw: string): Buffer {
@@ -97,7 +102,7 @@ export async function storeInboundMedia(
     return stored;
   }
   await db.execute(sql`UPDATE whatsapp_messages SET media_key = ${key}, media_mime = ${contentType},
-      media_size = ${bytes.length}, media_name = COALESCE(${name}, media_name), error = NULL
+      media_size = ${bytes.length}, media_sha256 = ${mediaHash(bytes)}, media_name = COALESCE(${name}, media_name), error = NULL
     WHERE id = ${job.messageId}::uuid`);
   signal.throwIfAborted();
   await publishWhatsAppConversationUpdated(db, job.conversationId, null, signal);

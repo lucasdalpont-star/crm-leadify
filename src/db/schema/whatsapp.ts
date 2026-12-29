@@ -122,6 +122,8 @@ export const whatsappMessages = pgTable(
     mediaName: text("media_name"),
     mediaSize: integer("media_size"),
     mediaSeconds: integer("media_seconds"),
+    mediaSha256: text("media_sha256"),
+    stickerFavoritedAt: timestamp("sticker_favorited_at", { withTimezone: true }),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
     quotedWaMessageId: text("quoted_wa_message_id"),

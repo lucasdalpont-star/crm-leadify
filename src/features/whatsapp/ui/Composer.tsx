@@ -17,6 +17,7 @@ import { AttachmentPreview, type PendingAttachment } from "./AttachmentPreview";
 import { type AttachmentKind, canCaption, kindForFile, validateAttachment } from "./attachments";
 import { EmojiPicker } from "./EmojiPicker";
 import { quotedPreview } from "./quotedLabel";
+import { StickerPicker } from "./StickerPicker";
 import type { SendPayload } from "./sendClient";
 import { WA_STRINGS } from "./strings";
 import { useVoiceRecorder } from "./useVoiceRecorder";
@@ -204,6 +205,10 @@ export function Composer({
       ) : (
         <div className="flex items-end gap-1 p-2">
           <EmojiPicker onPick={insertEmoji} />
+          <StickerPicker
+            conversationId={conversationId}
+            onUpload={(file) => dispatch({ kind: "sticker", text: null, file })}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

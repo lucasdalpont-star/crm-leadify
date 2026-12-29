@@ -47,7 +47,11 @@ function MediaBody({ message }: { message: WhatsAppMessageRow }): React.ReactNod
     case "gif":
       return <GifPlayer src={media.url} mime={media.mime} />;
     case "sticker":
-      return <StickerImage src={media.url} />;
+      return media.mime === null || media.mime.startsWith("image/") ? (
+        <StickerImage src={media.url} />
+      ) : (
+        <p className="text-xs italic opacity-70">{WA_STRINGS.stickerUnviewable}</p>
+      );
     case "audio":
     case "voice":
       return (

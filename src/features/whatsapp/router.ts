@@ -52,6 +52,7 @@ import {
   webhookUrlFor,
   whatsAppSettings,
 } from "./settings";
+import { listStickers, sendStoredSticker, setStickerFavorite } from "./stickers";
 import type { WhatsAppAdminAccount } from "./types";
 
 const READ_SIGNAL = (): AbortSignal => AbortSignal.timeout(WHATSAPP_READ_TIMEOUT_MS);
@@ -282,6 +283,36 @@ export function makeWhatsAppRouter(enabled: () => boolean = isWhatsAppEnabled) {
           if (!checkRateLimitForKey("whatsappSend", ctx.actor.id).allowed)
             return err(rateLimited());
           return deleteWhatsAppMessage({ db: ctx.db, evo }, ctx.actor, input, WRITE_SIGNAL());
+        }),
+      ),
+    stickers: protectedProcedure
+      .input(conversationInput)
+      .query(({ ctx, input }) =>
+        enabled()
+          ? listStickers(
+              ctx.db,
+              { actorId: ctx.actor.id, conversationId: input.conversationId },
+              READ_SIGNAL(),
+            )
+          : [],
+      ),
+    favoriteSticker: protectedProcedure
+      .input(z.object({ messageId: z.uuid(), favorite: z.boolean() }))
+      .mutation(({ ctx, input }) =>
+        guard(() =>
+          setStickerFavorite(ctx.db, { actorId: ctx.actor.id, ...input }, WRITE_SIGNAL()),
+        ),
+      ),
+    sendSticker: protectedProcedure
+      .input(conversationInput.extend({ stickerMessageId: z.uuid() }))
+      .mutation(({ ctx, input }) =>
+        guard(async () => {
+          const evo = evolutionClientFromEnv();
+          if (evo === null) return err(whatsAppDisabled());
+          if (!checkRateLimitForKey("whatsappSend", ctx.actor.id).allowed)
+            return err(rateLimited());
+          const deps = { db: ctx.db, evo, storage: makeMediaStorageClient() };
+          return sendStoredSticker(deps, ctx.actor, input, WRITE_SIGNAL());
         }),
       ),
     adminAccounts: protectedProcedure.query(({ ctx }) =>

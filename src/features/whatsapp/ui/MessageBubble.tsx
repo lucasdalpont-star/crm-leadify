@@ -41,6 +41,7 @@ interface MessageBubbleProps {
   onReact: (message: WhatsAppMessageRow, emoji: string) => void;
   onCopy: (message: WhatsAppMessageRow) => void;
   changes?: MessageChangeHandlers;
+  onFavorite?: (message: WhatsAppMessageRow) => void;
   onJumpTo: (waMessageId: string) => void;
 }
 
@@ -148,9 +149,10 @@ function Actions({
   onReact,
   onCopy,
   changes,
+  onFavorite,
 }: Pick<
   MessageBubbleProps,
-  "message" | "canReply" | "onReply" | "onReact" | "onCopy" | "changes"
+  "message" | "canReply" | "onReply" | "onReact" | "onCopy" | "changes" | "onFavorite"
 >) {
   const [openedAt, setOpenedAt] = useState(0);
   const mine = ownReaction(message);
@@ -168,6 +170,11 @@ function Actions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {onFavorite !== undefined && message.type === "sticker" && message.media !== null && (
+          <DropdownMenuItem onSelect={() => onFavorite(message)}>
+            {message.stickerFavorite === true ? WA_STRINGS.stickerUnsave : WA_STRINGS.stickerSave}
+          </DropdownMenuItem>
+        )}
         {changes !== undefined && canReply && (
           <ChangeItems message={message} changes={changes} now={openedAt} />
         )}
@@ -254,6 +261,7 @@ export function MessageBubble(props: MessageBubbleProps): React.ReactNode {
             onReact={props.onReact}
             onCopy={props.onCopy}
             changes={props.changes}
+            onFavorite={props.onFavorite}
           />
         )}
       </div>

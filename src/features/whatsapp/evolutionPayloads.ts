@@ -60,8 +60,18 @@ export function audioBody(number: string, base64: string, quoted: QuotedRef | nu
   return { number, audio: base64, ...quotedPayload(quoted) };
 }
 
-export function stickerBody(number: string, base64: string, quoted: QuotedRef | null): object {
-  return { number, sticker: base64, ...quotedPayload(quoted) };
+export function stickerBody(
+  number: string,
+  base64: string,
+  alreadyWebp: boolean,
+  quoted: QuotedRef | null,
+): object {
+  return {
+    number,
+    sticker: base64,
+    ...(alreadyWebp ? { notConvertSticker: true } : {}),
+    ...quotedPayload(quoted),
+  };
 }
 
 export function reactionBody(

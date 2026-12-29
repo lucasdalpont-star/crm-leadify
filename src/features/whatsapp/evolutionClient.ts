@@ -78,7 +78,13 @@ export interface EvolutionClient {
     signal: AbortSignal,
   ): Promise<Result<SentMessage, AppError>>;
   sendSticker(
-    args: { instanceName: string; number: string; base64: string; quoted: QuotedRef | null },
+    args: {
+      instanceName: string;
+      number: string;
+      base64: string;
+      alreadyWebp: boolean;
+      quoted: QuotedRef | null;
+    },
     signal: AbortSignal,
   ): Promise<Result<SentMessage, AppError>>;
   sendReaction(
@@ -265,7 +271,12 @@ export function makeEvolutionClient(config: EvolutionClientConfig): EvolutionCli
     sendAudio: (a, signal) =>
       send(a.instanceName, "sendWhatsAppAudio", audioBody(a.number, a.base64, a.quoted), signal),
     sendSticker: (a, signal) =>
-      send(a.instanceName, "sendSticker", stickerBody(a.number, a.base64, a.quoted), signal),
+      send(
+        a.instanceName,
+        "sendSticker",
+        stickerBody(a.number, a.base64, a.alreadyWebp, a.quoted),
+        signal,
+      ),
     sendReaction: (a, signal) =>
       voidCall(
         a.instanceName,

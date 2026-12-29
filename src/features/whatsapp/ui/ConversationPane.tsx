@@ -82,6 +82,15 @@ export function ConversationPane({
       toast.error(WA_STRINGS.actionFailed);
     },
   });
+  const favorite = trpc.whatsapp.favoriteSticker.useMutation({
+    onSuccess: () => {
+      void utils.whatsapp.stickers.invalidate();
+      void invalidate();
+    },
+    onError: () => {
+      toast.error(WA_STRINGS.actionFailed);
+    },
+  });
   const [replyTo, setReplyTo] = useState<WhatsAppMessageRow | null>(null);
 
   const fetchOlder = useCallback(
@@ -166,6 +175,9 @@ export function ConversationPane({
         onReact={(message, emoji) => react.mutate({ messageId: message.id, emoji })}
         onCopy={onCopy}
         changes={changes.handlers}
+        onFavorite={(message) =>
+          favorite.mutate({ messageId: message.id, favorite: message.stickerFavorite !== true })
+        }
         className={compact ? "max-h-96" : undefined}
       />
       {changes.dialogs}

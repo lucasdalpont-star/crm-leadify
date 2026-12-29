@@ -44,6 +44,7 @@ interface MessageSqlRow {
   sent_by_user_id: string | null;
   sent_by_name: string | null;
   edited_at: string | null;
+  favorite: boolean;
   deleted: boolean;
   quoted_id: string | null;
   quoted_wa_message_id: string | null;
@@ -111,6 +112,7 @@ function toRow(m: MessageSqlRow, reactions: WhatsAppReaction[]): WhatsAppMessage
     sentByUserId: m.sent_by_user_id,
     sentByName: m.sent_by_name,
     editedAt: m.edited_at,
+    stickerFavorite: m.favorite,
     deleted: false,
   };
   return m.deleted ? withoutContent(row) : row;
@@ -156,6 +158,7 @@ export async function readMessagesPage(
       m.longitude, m.status, m.error, ${isoUtc(sql`m.sent_at`)} AS sent_at,
       ${sortKey(sql`m.sent_at`)} AS sort_key, m.sent_by_user_id, u.name AS sent_by_name,
       ${isoUtc(sql`m.edited_at`)} AS edited_at, m.deleted_at IS NOT NULL AS deleted,
+      m.sticker_favorited_at IS NOT NULL AS favorite,
       q.id AS quoted_id, q.wa_message_id AS quoted_wa_message_id, q.direction AS quoted_direction,
       q.type AS quoted_type,
       CASE WHEN q.deleted_at IS NULL THEN q.text ELSE ${WHATSAPP_DELETED_LABEL} END AS quoted_text

@@ -252,7 +252,13 @@ describe("sending", () => {
   test("sendSticker and sendReaction", async () => {
     const { client, calls } = clientWith(() => sent);
     await client.sendSticker(
-      { instanceName: "leadify-a1", number: "5511", base64: "V0VC", quoted: null },
+      {
+        instanceName: "leadify-a1",
+        number: "5511",
+        base64: "V0VC",
+        alreadyWebp: false,
+        quoted: null,
+      },
       signal(),
     );
     await client.sendReaction(
@@ -269,6 +275,21 @@ describe("sending", () => {
       key: { remoteJid: "j", fromMe: false, id: "M1" },
       reaction: "👍",
     });
+  });
+
+  test("a sticker that is already webp is sent without conversion", async () => {
+    const { client, calls } = clientWith(() => sent);
+    await client.sendSticker(
+      {
+        instanceName: "leadify-a1",
+        number: "5511",
+        base64: "V0VC",
+        alreadyWebp: true,
+        quoted: null,
+      },
+      signal(),
+    );
+    expect(calls[0]?.body).toEqual({ number: "5511", sticker: "V0VC", notConvertSticker: true });
   });
 
   test("a response without a message id is a parse failure", async () => {

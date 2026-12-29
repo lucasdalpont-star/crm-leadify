@@ -88,6 +88,7 @@ export interface WhatsAppMessageRow {
   sentByName: string | null;
   editedAt: string | null;
   deleted: boolean;
+  stickerFavorite?: boolean;
 }
 
 export interface WhatsAppMessagePage {
@@ -184,3 +185,9 @@ export type OpenWhatsAppChatResult =
   | { kind: "choose"; accounts: { id: string; displayName: string }[] }
   | { kind: "noAccount" }
   | { kind: "invalidPhone" };
+
+export interface WhatsAppSticker {
+  messageId: string;
+  url: string;
+  favorite: boolean;
+}
