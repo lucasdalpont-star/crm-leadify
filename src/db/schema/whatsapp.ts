@@ -83,6 +83,7 @@ export const whatsappConversations = pgTable(
     contactPhone: text("contact_phone"),
     contactName: text("contact_name"),
     contactAvatarUrl: text("contact_avatar_url"),
+    contactAvatarCheckedAt: timestamp("contact_avatar_checked_at", { withTimezone: true }),
     personId: uuid("person_id").references(() => persons.id, { onDelete: "set null" }),
     dealId: uuid("deal_id").references(() => deals.id, { onDelete: "set null" }),
     assignedUserId: uuid("assigned_user_id").references(() => users.id, { onDelete: "set null" }),

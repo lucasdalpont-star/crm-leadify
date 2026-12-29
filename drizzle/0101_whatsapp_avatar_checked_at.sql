@@ -1,0 +1,1 @@
+ALTER TABLE "whatsapp_conversations" ADD COLUMN "contact_avatar_checked_at" timestamp with time zone;

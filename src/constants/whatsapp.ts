@@ -93,3 +93,14 @@ export const WHATSAPP_MEDIA_PLACEHOLDERS: Record<string, string> = {
   reaction: "Reação",
   unsupported: "Mensagem não suportada",
 };
+export const WHATSAPP_AVATAR_URL_PREFIX = "/api/whatsapp/avatar/";
+export const WHATSAPP_AVATAR_HOST_SUFFIX = ".whatsapp.net";
+export const WHATSAPP_AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const WHATSAPP_AVATAR_BATCH_SIZE = 15;
+export const WHATSAPP_AVATAR_PAUSE_MS = 1_000;
+export const WHATSAPP_AVATAR_REFRESH_SECONDS = 7 * 24 * 60 * 60;
+export const WHATSAPP_AVATAR_RETRY_SECONDS = 60 * 60;
+export const WHATSAPP_AVATAR_CACHE_SECONDS = 24 * 60 * 60;
+export const WHATSAPP_AVATAR_DOWNLOAD_TIMEOUT_MS = 10_000;
+export const WHATSAPP_AVATAR_CRON = "* * * * *";
+export const WHATSAPP_AVATAR_TICK_TIMEOUT_MS = 5 * 60_000;

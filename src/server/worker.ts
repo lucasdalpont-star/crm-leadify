@@ -11,6 +11,7 @@ import { registerIntercomSyncJob } from "@/features/intercom/job";
 import { registerEmailNotificationWorker } from "@/features/notifications/email/job";
 import { registerReleaseCheckJob } from "@/features/release/job";
 import { registerTelephonySyncJob } from "@/features/telephony/job";
+import { registerWhatsAppAvatarJob } from "@/features/whatsapp/avatarJob";
 import { registerWhatsAppBulkJob } from "@/features/whatsapp/bulk/job";
 import { registerXSyncJob } from "@/features/x-dms/job";
 import { setBoss } from "@/jobs/boss";
@@ -30,6 +31,7 @@ export async function registerAllJobs(boss: PgBossType): Promise<void> {
   await registerWhatsAppBulkJob(boss);
   await registerEmailBulkJob(boss);
   await registerTelephonySyncJob(boss);
+  await registerWhatsAppAvatarJob(boss);
 }
 
 export async function startWorker(): Promise<PgBossType> {
