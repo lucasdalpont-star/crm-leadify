@@ -84,3 +84,11 @@ export interface DashboardFilters {
   to: string;
   timeZone: string;
 }
+
+export interface StageMovementRow {
+  stageId: string;
+  name: string;
+  pipelineId: string;
+  pipelineName: string;
+  entered: number;
+}

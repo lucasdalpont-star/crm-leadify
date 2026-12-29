@@ -37,6 +37,7 @@ const dashboardData = {
   activitiesByType: [],
   lostReasons: [],
   stageSums: [],
+  stageMovement: [],
   effectiveOwnerScope: { kind: "me" } as const,
 };
 

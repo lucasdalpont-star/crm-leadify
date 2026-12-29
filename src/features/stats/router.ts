@@ -11,6 +11,7 @@ import { lostReasonBreakdown } from "@/features/stats/lostReasons";
 import { resolveOwnerIds } from "@/features/stats/ownerIds";
 import { ownerScope } from "@/features/stats/ownerScope";
 import { stageConversion } from "@/features/stats/stageConversion";
+import { stageMovement } from "@/features/stats/stageMovement";
 import { stageSums } from "@/features/stats/stageSums";
 import { isPipelineVisible, visiblePipelineIds } from "@/features/stats/visiblePipelines";
 import { winRate } from "@/features/stats/winRate";
@@ -48,24 +49,26 @@ export const statsRouter = router({
       timeZone,
     };
 
-    const [dp, ap, wds, abt, lrb, trend, perPipelineFunnel, perPipelineSums] = await Promise.all([
-      dealPerformance(ctx.db, ctx.actor, filters, signal),
-      activitiesPerformance(ctx.db, ctx.actor, filters, signal),
-      wonDealStats(ctx.db, ctx.actor, filters, signal),
-      activitiesByType(ctx.db, ctx.actor, filters, signal),
-      lostReasonBreakdown(ctx.db, ctx.actor, filters, signal),
-      wonTrend(ctx.db, ctx.actor, filters, signal),
-      Promise.all(
-        stagePipelineIds.map((pipelineId) =>
-          stageConversion(ctx.db, ctx.actor, { ...filters, pipelineId }, signal),
+    const [dp, ap, wds, abt, lrb, trend, perPipelineFunnel, perPipelineSums, movement] =
+      await Promise.all([
+        dealPerformance(ctx.db, ctx.actor, filters, signal),
+        activitiesPerformance(ctx.db, ctx.actor, filters, signal),
+        wonDealStats(ctx.db, ctx.actor, filters, signal),
+        activitiesByType(ctx.db, ctx.actor, filters, signal),
+        lostReasonBreakdown(ctx.db, ctx.actor, filters, signal),
+        wonTrend(ctx.db, ctx.actor, filters, signal),
+        Promise.all(
+          stagePipelineIds.map((pipelineId) =>
+            stageConversion(ctx.db, ctx.actor, { ...filters, pipelineId }, signal),
+          ),
         ),
-      ),
-      Promise.all(
-        stagePipelineIds.map((pipelineId) =>
-          stageSums(ctx.db, ctx.actor, pipelineId, owners, signal),
+        Promise.all(
+          stagePipelineIds.map((pipelineId) =>
+            stageSums(ctx.db, ctx.actor, pipelineId, owners, signal),
+          ),
         ),
-      ),
-    ]);
+        stageMovement(ctx.db, ctx.actor, filters, stagePipelineIds, signal),
+      ]);
 
     return {
       dealPerformance: dp,
@@ -77,6 +80,7 @@ export const statsRouter = router({
       activitiesByType: abt,
       lostReasons: lrb,
       stageSums: aggregateStageSums(perPipelineSums),
+      stageMovement: movement,
       effectiveOwnerScope,
     };
   }),

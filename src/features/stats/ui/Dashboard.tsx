@@ -13,7 +13,13 @@ import { GoalsWidget } from "./GoalsWidget";
 import { OwnerScopeSelect } from "./OwnerScopeSelect";
 import { Scoreboard } from "./Scoreboard";
 import { WonTrendWidget } from "./TrendWidget";
-import { ActivitiesWidget, DealPerformanceWidget, FunnelWidget, StageSumsWidget } from "./widgets";
+import {
+  ActivitiesWidget,
+  DealPerformanceWidget,
+  FunnelWidget,
+  StageMovementWidget,
+  StageSumsWidget,
+} from "./widgets";
 
 const ALL_PIPELINES = "all";
 
@@ -86,6 +92,7 @@ export function Dashboard({
         <GoalsWidget data={goalsQ.data ?? []} currency={currency} canManage={canManageGoals} />
         <WonTrendWidget data={result.wonTrend} currency={currency} />
         <div className="grid gap-4 md:grid-cols-2">
+          <StageMovementWidget data={result.stageMovement} />
           <DealPerformanceWidget data={result.dealPerformance} currency={currency} />
           <FunnelWidget data={result.funnel} ownerScope={result.effectiveOwnerScope} />
           <ActivitiesWidget data={result.activities} />

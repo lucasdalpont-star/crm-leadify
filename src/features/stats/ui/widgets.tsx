@@ -4,6 +4,7 @@ import type {
   DealCounters,
   OwnerScope,
   StageConversionRow,
+  StageMovementRow,
   StageSum,
 } from "@/types/stats";
 import { Bar, durationDays, money, Panel } from "./Panel";
@@ -120,6 +121,35 @@ export function StageSumsWidget({ data, currency }: { data: StageSum[]; currency
               <span className="tabular-nums text-muted-foreground">{money(s.total, currency)}</span>
             </div>
             <Bar label={s.name} pct={(Number(s.total) / max) * 100} />
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+export function StageMovementWidget({ data }: { data: StageMovementRow[] }) {
+  const moved = new Set(data.filter((s) => s.entered > 0).map((s) => s.pipelineId));
+  const rows = data.filter((s) => moved.has(s.pipelineId));
+  const max = Math.max(1, ...rows.map((s) => s.entered));
+  return (
+    <Panel
+      title={STRINGS.dashboard.widgetStageMovement}
+      isEmpty={rows.length === 0}
+      emptyText={STRINGS.dashboard.emptyStageMovement}
+    >
+      <p className="mb-2 text-xs text-muted-foreground">{STRINGS.dashboard.stageMovementBasis}</p>
+      <div className="space-y-2">
+        {rows.map((s, i) => (
+          <div key={s.stageId}>
+            {moved.size > 1 && rows[i - 1]?.pipelineId !== s.pipelineId && (
+              <p className="mb-1 text-xs font-medium text-foreground">{s.pipelineName}</p>
+            )}
+            <div className="mb-0.5 flex items-center justify-between text-sm">
+              <span className="truncate">{s.name}</span>
+              <span className="tabular-nums text-muted-foreground">{s.entered}</span>
+            </div>
+            <Bar label={s.name} pct={(s.entered / max) * 100} />
           </div>
         ))}
       </div>

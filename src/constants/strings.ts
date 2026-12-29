@@ -161,6 +161,10 @@ export const STRINGS = {
     widgetFunnelConversion: "CONVERSÃO DO FUNIL",
     widgetActivities: "DESEMPENHO DAS ATIVIDADES",
     widgetStageSums: "SOMA DE VALOR POR ETAPA",
+    widgetStageMovement: "MOVIMENTAÇÃO DO FUNIL",
+    stageMovementBasis:
+      "Negócios que entraram em cada etapa no período, mesmo criados antes ou perdidos depois.",
+    emptyStageMovement: "Nenhum negócio entrou em uma etapa neste período.",
     added: "Adicionados",
     won: "Ganhos",
     lost: "Perdidos",
