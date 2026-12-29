@@ -22,3 +22,4 @@ export const TELEPHONY_SETTINGS_PATH = "/settings/telephony";
 export const CALL_ACTIVITY_TYPE_KEY = "call";
 export const TOKEN_MIN_LENGTH = 16;
 export const TOKEN_MAX_LENGTH = 500;
+export const TELEPHONY_TIMEZONE = "America/Sao_Paulo";
