@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
-import { WHATSAPP_READ_TIMEOUT_MS, WHATSAPP_SEND_TIMEOUT_MS } from "@/constants/whatsapp";
+import {
+  WHATSAPP_READ_TIMEOUT_MS,
+  WHATSAPP_SEND_TIMEOUT_MS,
+  WHATSAPP_TEXT_MAX,
+} from "@/constants/whatsapp";
 import type { Db } from "@/db/client";
 import { makeMediaStorageClient } from "@/features/files/storage";
 import { checkRateLimitForKey } from "@/server/rateLimitGuard";
@@ -26,6 +30,7 @@ import {
   listPersonWhatsAppConversations,
 } from "./dealReads";
 import { createDealFromConversation, linkWhatsAppDeal, linkWhatsAppPerson } from "./funnelLinks";
+import { deleteWhatsAppMessage, editWhatsAppMessage } from "./messageChanges";
 import { openWhatsAppChat } from "./openChat";
 import {
   archiveWhatsAppConversation,
@@ -257,6 +262,28 @@ export function makeWhatsAppRouter(enabled: () => boolean = isWhatsAppEnabled) {
         return sendWhatsAppReaction({ db: ctx.db, evo }, ctx.actor, input, WRITE_SIGNAL());
       }),
     ),
+    editMessage: protectedProcedure
+      .input(z.object({ messageId: z.uuid(), text: z.string().max(WHATSAPP_TEXT_MAX) }))
+      .mutation(({ ctx, input }) =>
+        guard(async () => {
+          const evo = evolutionClientFromEnv();
+          if (evo === null) return err(whatsAppDisabled());
+          if (!checkRateLimitForKey("whatsappSend", ctx.actor.id).allowed)
+            return err(rateLimited());
+          return editWhatsAppMessage({ db: ctx.db, evo }, ctx.actor, input, WRITE_SIGNAL());
+        }),
+      ),
+    deleteMessage: protectedProcedure
+      .input(z.object({ messageId: z.uuid() }))
+      .mutation(({ ctx, input }) =>
+        guard(async () => {
+          const evo = evolutionClientFromEnv();
+          if (evo === null) return err(whatsAppDisabled());
+          if (!checkRateLimitForKey("whatsappSend", ctx.actor.id).allowed)
+            return err(rateLimited());
+          return deleteWhatsAppMessage({ db: ctx.db, evo }, ctx.actor, input, WRITE_SIGNAL());
+        }),
+      ),
     adminAccounts: protectedProcedure.query(({ ctx }) =>
       guard(async () => {
         const allowed = requireManage(ctx.actor);

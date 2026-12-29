@@ -5,6 +5,7 @@ import type { EvolutionClient } from "./evolutionClient";
 import { applyConnection, applyStatuses, ingestMessages, touchAccountEvent } from "./ingest";
 import { autoLinkConversation } from "./linking";
 import { type MediaJob, storeInboundMedia } from "./media";
+import { applyMessageChanges } from "./messageState";
 import { rememberQr } from "./qrCache";
 import { parseWebhook } from "./webhookParser";
 
@@ -61,6 +62,9 @@ export async function processWebhook(
     }
     case "statuses":
       await applyStatuses(db, account, parsed.updates, signal);
+      return { mediaJobs: [] };
+    case "changes":
+      await applyMessageChanges(db, account.id, parsed.changes, signal);
       return { mediaJobs: [] };
     case "connection":
       await applyConnection(db, account, parsed.state, parsed.wuid, signal);

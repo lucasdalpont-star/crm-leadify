@@ -34,11 +34,18 @@ export interface StatusUpdate {
   status: WhatsAppMessageStatus;
 }
 
+export interface MessageChange {
+  waMessageId: string;
+  text: string | null;
+  deleted: boolean;
+}
+
 export type ConnectionState = "open" | "connecting" | "close";
 
 export type ParsedWebhook =
   | { kind: "messages"; messages: ParsedMessage[] }
   | { kind: "statuses"; updates: StatusUpdate[] }
+  | { kind: "changes"; changes: MessageChange[] }
   | { kind: "connection"; state: ConnectionState; wuid: string | null }
   | { kind: "qr"; base64: string | null }
   | { kind: "ignored"; reason: string };
@@ -136,6 +143,36 @@ function parseStatuses(data: unknown): ParsedWebhook {
     : { kind: "statuses", updates };
 }
 
+const REVOKE_TYPES: ReadonlySet<unknown> = new Set([0, "REVOKE"]);
+
+function targetId(item: Json): string | null {
+  return asString(asRecord(item.key)?.id) ?? asString(item.keyId) ?? asString(item.id);
+}
+
+function parseEdit(item: Json): MessageChange | null {
+  const waMessageId = targetId(item);
+  if (waMessageId === null) return null;
+  const edited = asRecord(item.editedMessage);
+  if (edited === null)
+    return REVOKE_TYPES.has(item.type) ? { waMessageId, text: null, deleted: true } : null;
+  const text = extractContent(edited).text;
+  return text === null ? null : { waMessageId, text, deleted: false };
+}
+
+function parseRemoval(item: Json): MessageChange | null {
+  const waMessageId = targetId(item);
+  return waMessageId === null ? null : { waMessageId, text: null, deleted: true };
+}
+
+function parseChanges(data: unknown, parse: (item: Json) => MessageChange | null): ParsedWebhook {
+  const changes = list(data)
+    .map(parse)
+    .filter((change): change is MessageChange => change !== null);
+  return changes.length === 0
+    ? { kind: "ignored", reason: "no change" }
+    : { kind: "changes", changes };
+}
+
 function parseConnection(data: unknown): ParsedWebhook {
   const record = asRecord(data);
   const state = asString(record?.state);
@@ -156,6 +193,8 @@ export function parseWebhook(body: unknown): ParsedWebhook {
   const event = normalizeEventName(env.data.event);
   if (MESSAGE_EVENTS.has(event)) return parseMessages(env.data.data);
   if (event === "messages.update") return parseStatuses(env.data.data);
+  if (event === "messages.edited") return parseChanges(env.data.data, parseEdit);
+  if (event === "messages.delete") return parseChanges(env.data.data, parseRemoval);
   if (event === "connection.update") return parseConnection(env.data.data);
   if (event === "qrcode.updated") return parseQr(env.data.data);
   return { kind: "ignored", reason: "unhandled event" };

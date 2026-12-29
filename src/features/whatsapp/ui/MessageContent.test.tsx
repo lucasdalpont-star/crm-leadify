@@ -24,6 +24,8 @@ const base: WhatsAppMessageRow = {
   sentAt: "2026-12-18T12:00:00Z",
   sentByUserId: null,
   sentByName: null,
+  editedAt: null,
+  deleted: false,
 };
 
 const media = (over: Partial<NonNullable<WhatsAppMessageRow["media"]>> = {}) => ({

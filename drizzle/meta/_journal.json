@@ -715,6 +715,13 @@
       "when": 1798569909287,
       "tag": "0101_whatsapp_avatar_checked_at",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798572679746,
+      "tag": "0102_whatsapp_message_edit_delete",
+      "breakpoints": true
     }
   ]
 }

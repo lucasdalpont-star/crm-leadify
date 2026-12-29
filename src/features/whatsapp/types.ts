@@ -86,6 +86,8 @@ export interface WhatsAppMessageRow {
   sentAt: string;
   sentByUserId: string | null;
   sentByName: string | null;
+  editedAt: string | null;
+  deleted: boolean;
 }
 
 export interface WhatsAppMessagePage {

@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { Ban, ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   DropdownMenu,
@@ -10,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { type ChangeActor, canDeleteMessage, canEditMessage } from "../messageLimits";
 import type { WhatsAppMessageRow } from "../types";
 import { REACTION_EMOJIS } from "./emojiData";
 import { formatClock } from "./format";
@@ -24,6 +26,12 @@ export interface LocalSendState {
   onDiscard: () => void;
 }
 
+export interface MessageChangeHandlers {
+  actor: ChangeActor;
+  onEdit: (message: WhatsAppMessageRow) => void;
+  onDelete: (message: WhatsAppMessageRow) => void;
+}
+
 interface MessageBubbleProps {
   message: WhatsAppMessageRow;
   zone: string | null;
@@ -32,6 +40,7 @@ interface MessageBubbleProps {
   onReply: (message: WhatsAppMessageRow) => void;
   onReact: (message: WhatsAppMessageRow, emoji: string) => void;
   onCopy: (message: WhatsAppMessageRow) => void;
+  changes?: MessageChangeHandlers;
   onJumpTo: (waMessageId: string) => void;
 }
 
@@ -85,17 +94,69 @@ function Quoted({
   );
 }
 
+function ChangeItems({
+  message,
+  changes,
+  now,
+}: {
+  message: WhatsAppMessageRow;
+  changes: MessageChangeHandlers;
+  now: number;
+}): React.ReactNode {
+  return (
+    <>
+      {canEditMessage(message, changes.actor, now) && (
+        <DropdownMenuItem onSelect={() => changes.onEdit(message)}>
+          {WA_STRINGS.edit}
+        </DropdownMenuItem>
+      )}
+      {canDeleteMessage(message, changes.actor, now) && (
+        <DropdownMenuItem onSelect={() => changes.onDelete(message)} className="text-destructive">
+          {WA_STRINGS.deleteForAll}
+        </DropdownMenuItem>
+      )}
+    </>
+  );
+}
+
+function Body({
+  message,
+  onJumpTo,
+}: {
+  message: WhatsAppMessageRow;
+  onJumpTo: (waMessageId: string) => void;
+}): React.ReactNode {
+  if (message.deleted)
+    return (
+      <p className="flex items-center gap-1.5 italic opacity-70">
+        <Ban aria-hidden="true" className="h-3.5 w-3.5" />
+        {WA_STRINGS.deleted}
+      </p>
+    );
+  return (
+    <>
+      <Quoted message={message} onJumpTo={onJumpTo} />
+      <MessageContent message={message} />
+    </>
+  );
+}
+
 function Actions({
   message,
   canReply,
   onReply,
   onReact,
   onCopy,
-}: Pick<MessageBubbleProps, "message" | "canReply" | "onReply" | "onReact" | "onCopy">) {
+  changes,
+}: Pick<
+  MessageBubbleProps,
+  "message" | "canReply" | "onReply" | "onReact" | "onCopy" | "changes"
+>) {
+  const [openedAt, setOpenedAt] = useState(0);
   const mine = ownReaction(message);
   const hasText = (message.text ?? "").trim() !== "";
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={() => setOpenedAt(Date.now())}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -107,6 +168,9 @@ function Actions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {changes !== undefined && canReply && (
+          <ChangeItems message={message} changes={changes} now={openedAt} />
+        )}
         {canReply && (
           <>
             {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot live inside a Radix menu */}
@@ -142,9 +206,9 @@ function Actions({
 export function MessageBubble(props: MessageBubbleProps): React.ReactNode {
   const { message, zone, local, onJumpTo } = props;
   const outbound = message.direction === "outbound";
-  const isSticker = message.type === "sticker";
+  const isSticker = message.type === "sticker" && !message.deleted;
   const failed = message.status === "failed";
-  const actionable = local === null && message.type !== "reaction";
+  const actionable = local === null && message.type !== "reaction" && !message.deleted;
   return (
     <li
       data-wa-id={message.waMessageId}
@@ -165,8 +229,7 @@ export function MessageBubble(props: MessageBubbleProps): React.ReactNode {
             failed && "ring-1 ring-destructive",
           )}
         >
-          <Quoted message={message} onJumpTo={onJumpTo} />
-          <MessageContent message={message} />
+          <Body message={message} onJumpTo={onJumpTo} />
           <p
             className={cn(
               "mt-1 flex items-center justify-end gap-1.5 text-[11px] tabular-nums opacity-80",
@@ -176,6 +239,7 @@ export function MessageBubble(props: MessageBubbleProps): React.ReactNode {
             {outbound && message.sentByName !== null && (
               <span className="max-w-32 truncate">{message.sentByName}</span>
             )}
+            {message.editedAt !== null && <span>{WA_STRINGS.edited}</span>}
             <time dateTime={message.sentAt}>
               {zone === null ? "" : formatClock(message.sentAt, zone)}
             </time>
@@ -189,6 +253,7 @@ export function MessageBubble(props: MessageBubbleProps): React.ReactNode {
             onReply={props.onReply}
             onReact={props.onReact}
             onCopy={props.onCopy}
+            changes={props.changes}
           />
         )}
       </div>

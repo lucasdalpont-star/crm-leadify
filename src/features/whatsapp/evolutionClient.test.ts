@@ -75,6 +75,8 @@ describe("createInstance", () => {
       events: [
         "MESSAGES_UPSERT",
         "MESSAGES_UPDATE",
+        "MESSAGES_EDITED",
+        "MESSAGES_DELETE",
         "CONNECTION_UPDATE",
         "QRCODE_UPDATED",
         "SEND_MESSAGE",
@@ -290,6 +292,21 @@ describe("chat helpers", () => {
     );
     expect(r.ok && r.value).toEqual({ base64: "QUJD", mimetype: "image/jpeg", fileName: "x.jpg" });
     expect(calls[0]?.body).toEqual({ message: { key: { id: "M9" } } });
+  });
+
+  test("updateMessage and deleteForEveryone use the v2.3.7 routes", async () => {
+    const { client, calls } = clientWith(() => ({ body: {} }));
+    const key = { remoteJid: "j", fromMe: true, id: "M1" };
+    await client.updateMessage(
+      { instanceName: "leadify-a1", number: "j", key, text: "novo" },
+      signal(),
+    );
+    await client.deleteForEveryone({ instanceName: "leadify-a1", key }, signal());
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      "POST https://evo.test/chat/updateMessage/leadify-a1",
+      "DELETE https://evo.test/chat/deleteMessageForEveryone/leadify-a1",
+    ]);
+    expect(calls.map((c) => c.body)).toEqual([{ number: "j", key, text: "novo" }, key]);
   });
 
   test("markRead and fetchProfilePicture", async () => {

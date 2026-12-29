@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AppError } from "@/constants/errorIds";
 import {
+  WHATSAPP_DELETED_LABEL,
   WHATSAPP_MEDIA_URL_PREFIX,
   WHATSAPP_MESSAGES_PAGE_SIZE,
   type WhatsAppMessageDirection,
@@ -42,6 +43,8 @@ interface MessageSqlRow {
   sort_key: string;
   sent_by_user_id: string | null;
   sent_by_name: string | null;
+  edited_at: string | null;
+  deleted: boolean;
   quoted_id: string | null;
   quoted_wa_message_id: string | null;
   quoted_direction: WhatsAppMessageDirection | null;
@@ -55,9 +58,24 @@ interface ReactionSqlRow {
   emoji: string | null;
 }
 
+function withoutContent(row: WhatsAppMessageRow): WhatsAppMessageRow {
+  return {
+    ...row,
+    text: null,
+    media: null,
+    mediaFailed: false,
+    latitude: null,
+    longitude: null,
+    quoted: null,
+    reactions: [],
+    editedAt: null,
+    deleted: true,
+  };
+}
+
 function toRow(m: MessageSqlRow, reactions: WhatsAppReaction[]): WhatsAppMessageRow {
   const hasMedia = m.media_key !== null;
-  return {
+  const row: WhatsAppMessageRow = {
     id: m.id,
     waMessageId: m.wa_message_id,
     direction: m.direction,
@@ -92,7 +110,10 @@ function toRow(m: MessageSqlRow, reactions: WhatsAppReaction[]): WhatsAppMessage
     sentAt: m.sent_at,
     sentByUserId: m.sent_by_user_id,
     sentByName: m.sent_by_name,
+    editedAt: m.edited_at,
+    deleted: false,
   };
+  return m.deleted ? withoutContent(row) : row;
 }
 
 async function loadReactions(
@@ -134,8 +155,10 @@ export async function readMessagesPage(
       m.media_key, m.media_mime, m.media_name, m.media_size, m.media_seconds, m.latitude,
       m.longitude, m.status, m.error, ${isoUtc(sql`m.sent_at`)} AS sent_at,
       ${sortKey(sql`m.sent_at`)} AS sort_key, m.sent_by_user_id, u.name AS sent_by_name,
+      ${isoUtc(sql`m.edited_at`)} AS edited_at, m.deleted_at IS NOT NULL AS deleted,
       q.id AS quoted_id, q.wa_message_id AS quoted_wa_message_id, q.direction AS quoted_direction,
-      q.type AS quoted_type, q.text AS quoted_text
+      q.type AS quoted_type,
+      CASE WHEN q.deleted_at IS NULL THEN q.text ELSE ${WHATSAPP_DELETED_LABEL} END AS quoted_text
     FROM whatsapp_messages m
     LEFT JOIN users u ON u.id = m.sent_by_user_id
     LEFT JOIN whatsapp_messages q ON q.conversation_id = m.conversation_id

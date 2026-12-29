@@ -114,6 +114,8 @@ describe("Composer", () => {
       sentAt: "2026-12-18T12:00:00Z",
       sentByUserId: null,
       sentByName: null,
+      editedAt: null,
+      deleted: false,
     });
     expect(screen.getByText("pergunta")).toBeInTheDocument();
     await user.type(box, "resposta{Enter}");

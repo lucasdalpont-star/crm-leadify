@@ -13,6 +13,7 @@ import { registerReleaseCheckJob } from "@/features/release/job";
 import { registerTelephonySyncJob } from "@/features/telephony/job";
 import { registerWhatsAppAvatarJob } from "@/features/whatsapp/avatarJob";
 import { registerWhatsAppBulkJob } from "@/features/whatsapp/bulk/job";
+import { registerWhatsAppWebhookSyncJob } from "@/features/whatsapp/webhookSyncJob";
 import { registerXSyncJob } from "@/features/x-dms/job";
 import { setBoss } from "@/jobs/boss";
 import { createBoss } from "@/jobs/createBoss";
@@ -32,6 +33,7 @@ export async function registerAllJobs(boss: PgBossType): Promise<void> {
   await registerEmailBulkJob(boss);
   await registerTelephonySyncJob(boss);
   await registerWhatsAppAvatarJob(boss);
+  await registerWhatsAppWebhookSyncJob(boss);
 }
 
 export async function startWorker(): Promise<PgBossType> {

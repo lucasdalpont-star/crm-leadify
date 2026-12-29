@@ -25,6 +25,7 @@ export const PGBOSS_QUEUE_WHATSAPP_BULK_TICK = "whatsapp.bulk-tick";
 export const PGBOSS_QUEUE_EMAIL_BULK_TICK = "email.bulk-tick";
 export const PGBOSS_QUEUE_TELEPHONY_SYNC = "telephony.sync-calls";
 export const PGBOSS_QUEUE_WHATSAPP_AVATARS = "whatsapp.avatars";
+export const PGBOSS_QUEUE_WHATSAPP_WEBHOOK_SYNC = "whatsapp.webhook-sync";
 
 export const PGBOSS_QUEUE_IMPORT_PREPARE = "import.prepare";
 export const PGBOSS_QUEUE_IMPORT_VALIDATE = "import.validate";

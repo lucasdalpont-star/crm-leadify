@@ -16,6 +16,7 @@ import { MessageList } from "./MessageList";
 import { WA_SETTINGS_PATH, waListHref } from "./routes";
 import { WA_STRINGS } from "./strings";
 import { localRow, useLocalSends } from "./useLocalSends";
+import { useMessageChanges } from "./useMessageChanges";
 import { useOlderMessages } from "./useOlderMessages";
 import { useWhatsAppInvalidate } from "./useWhatsAppInvalidate";
 import { useWhatsAppAccess } from "./WhatsAppAccessProvider";
@@ -70,7 +71,7 @@ export function ConversationPane({
   const router = useRouter();
   const zone = useMountedViewerZone();
   const utils = trpc.useUtils();
-  const { canManage } = useWhatsAppAccess();
+  const { canManage, userId } = useWhatsAppAccess();
   const invalidate = useWhatsAppInvalidate();
   const query = trpc.whatsapp.conversation.useQuery({ conversationId }, { initialData });
   const data = query.data;
@@ -97,9 +98,11 @@ export function ConversationPane({
     if (autoMarkRead && unread > 0) markReadMutate({ conversationId });
   }, [autoMarkRead, unread, conversationId, markReadMutate]);
 
+  const changes = useMessageChanges({ userId, canManage }, invalidate);
+  const patch = changes.patch;
   const messages = useMemo(
-    () => [...older.messages, ...local.sends.map(localRow)],
-    [older.messages, local.sends],
+    () => [...older.messages.map(patch), ...local.sends.map(localRow)],
+    [older.messages, local.sends, patch],
   );
   const locals = useMemo(() => {
     const map = new Map<string, LocalSendState>();
@@ -162,8 +165,10 @@ export function ConversationPane({
         onReply={setReplyTo}
         onReact={(message, emoji) => react.mutate({ messageId: message.id, emoji })}
         onCopy={onCopy}
+        changes={changes.handlers}
         className={compact ? "max-h-96" : undefined}
       />
+      {changes.dialogs}
       {data.canReply ? (
         <Composer
           key={conversationId}

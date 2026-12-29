@@ -20,6 +20,7 @@ export async function resolveMediaForActor(
   const rows = await db.execute(sql`SELECT m.media_key, m.media_mime, m.media_name, m.type
     FROM whatsapp_messages m JOIN whatsapp_conversations c ON c.id = m.conversation_id
     WHERE m.id = ${args.messageId}::uuid AND m.media_key IS NOT NULL
+      AND m.deleted_at IS NULL
       AND ${memberOf(args.actorId, sql`c.account_id`)}`);
   signal.throwIfAborted();
   const row = rows.rows[0] as

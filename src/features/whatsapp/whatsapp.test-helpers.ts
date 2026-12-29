@@ -49,6 +49,8 @@ export function fakeEvolution(overrides: Partial<EvolutionClient> = {}): {
       fileName: "foto.jpg",
     }),
     fetchProfilePicture: record("fetchProfilePicture", null),
+    updateMessage: record("updateMessage", undefined),
+    deleteForEveryone: record("deleteForEveryone", undefined),
     ...overrides,
   };
   return { evo, calls };

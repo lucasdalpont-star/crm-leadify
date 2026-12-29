@@ -19,6 +19,8 @@ const row = (id: string, sentAt: string, text = id): WhatsAppMessageRow => ({
   sentAt,
   sentByUserId: null,
   sentByName: null,
+  editedAt: null,
+  deleted: false,
 });
 
 describe("mergeMessages", () => {

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import type { WhatsAppMessageRow } from "../types";
 import { groupMessagesByDay } from "./format";
-import { type LocalSendState, MessageBubble } from "./MessageBubble";
+import { type LocalSendState, MessageBubble, type MessageChangeHandlers } from "./MessageBubble";
 import { WA_STRINGS } from "./strings";
 
 const STICK_THRESHOLD_PX = 96;
@@ -23,6 +23,7 @@ interface MessageListProps {
   onReply: (message: WhatsAppMessageRow) => void;
   onReact: (message: WhatsAppMessageRow, emoji: string) => void;
   onCopy: (message: WhatsAppMessageRow) => void;
+  changes?: MessageChangeHandlers;
   className?: string;
 }
 
@@ -113,6 +114,7 @@ export function MessageList(props: MessageListProps): React.ReactNode {
                     onReply={props.onReply}
                     onReact={props.onReact}
                     onCopy={props.onCopy}
+                    changes={props.changes}
                     onJumpTo={jumpTo}
                   />
                 ))}

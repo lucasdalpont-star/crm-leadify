@@ -93,6 +93,14 @@ export interface EvolutionClient {
     args: { instanceName: string; waMessageId: string },
     signal: AbortSignal,
   ): Promise<Result<DownloadedMedia, AppError>>;
+  updateMessage(
+    args: { instanceName: string; number: string; key: MessageKeyRef; text: string },
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>>;
+  deleteForEveryone(
+    args: { instanceName: string; key: MessageKeyRef },
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>>;
   fetchProfilePicture(
     args: { instanceName: string; number: string },
     signal: AbortSignal,
@@ -275,6 +283,26 @@ export function makeEvolutionClient(config: EvolutionClientConfig): EvolutionCli
           method: "POST",
           path: path("chat", "markMessageAsRead", a.instanceName),
           body: { readMessages: a.keys },
+        },
+        signal,
+      ),
+    updateMessage: (a, signal) =>
+      voidCall(
+        a.instanceName,
+        {
+          method: "POST",
+          path: path("chat", "updateMessage", a.instanceName),
+          body: { number: a.number, key: a.key, text: a.text },
+        },
+        signal,
+      ),
+    deleteForEveryone: (a, signal) =>
+      voidCall(
+        a.instanceName,
+        {
+          method: "DELETE",
+          path: path("chat", "deleteMessageForEveryone", a.instanceName),
+          body: a.key,
         },
         signal,
       ),

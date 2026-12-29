@@ -29,6 +29,8 @@ export type WhatsAppMessageStatus = (typeof WHATSAPP_MESSAGE_STATUS)[number];
 export const WHATSAPP_EVOLUTION_EVENTS = [
   "MESSAGES_UPSERT",
   "MESSAGES_UPDATE",
+  "MESSAGES_EDITED",
+  "MESSAGES_DELETE",
   "CONNECTION_UPDATE",
   "QRCODE_UPDATED",
   "SEND_MESSAGE",
@@ -104,3 +106,6 @@ export const WHATSAPP_AVATAR_CACHE_SECONDS = 24 * 60 * 60;
 export const WHATSAPP_AVATAR_DOWNLOAD_TIMEOUT_MS = 10_000;
 export const WHATSAPP_AVATAR_CRON = "* * * * *";
 export const WHATSAPP_AVATAR_TICK_TIMEOUT_MS = 5 * 60_000;
+export const WHATSAPP_EDIT_WINDOW_MS = 15 * 60_000;
+export const WHATSAPP_DELETE_WINDOW_MS = 48 * 60 * 60_000;
+export const WHATSAPP_DELETED_LABEL = "Mensagem apagada";

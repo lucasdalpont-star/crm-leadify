@@ -74,6 +74,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                   <WhatsAppAccessProvider
                     enabled={whatsAppEnabled}
                     canManage={whatsAppEnabled && canManageWhatsApp(ctx.actor)}
+                    userId={ctx.actor.id}
                   >
                     <BaseCurrencyProvider currency={baseCurrency}>
                       <TelephonyProvider connected={telephonyAccount !== null}>

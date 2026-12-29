@@ -34,7 +34,7 @@ beforeEach(() => {
 
 function renderButton(enabled = true) {
   render(
-    <WhatsAppAccessProvider enabled={enabled} canManage={false}>
+    <WhatsAppAccessProvider enabled={enabled} canManage={false} userId="u1">
       <WhatsAppButton personId="p1" dealId="d1" phone="11987654321" />
     </WhatsAppAccessProvider>,
   );

@@ -130,6 +130,8 @@ export const whatsappMessages = pgTable(
     error: text("error"),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
     sentByUserId: uuid("sent_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

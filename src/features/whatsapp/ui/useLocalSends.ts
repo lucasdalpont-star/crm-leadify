@@ -45,6 +45,8 @@ export function localRow(send: LocalSend): WhatsAppMessageRow {
     sentAt: send.createdAt,
     sentByUserId: null,
     sentByName: null,
+    editedAt: null,
+    deleted: false,
   };
 }
 
