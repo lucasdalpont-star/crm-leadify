@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { deals } from "@/db/schema/deals";
 import { stages } from "@/db/schema/stages";
+import { recordChange } from "@/features/collaboration/changeLog";
 import { can } from "@/features/permissions/can";
 import { flagDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
@@ -36,6 +37,7 @@ function toVisibilitySession(session: PermSetUser): DealVisibilitySession {
 interface Stage1Row {
   id: string;
   pipelineId: string;
+  stageId: string;
   ownerId: string;
   visibilityLevel: "owner" | "group" | "all";
   visibilityGroupId: string | null;
@@ -81,6 +83,7 @@ export async function bulkUpdateStage(
     SELECT
       d.id,
       d.pipeline_id          AS "pipelineId",
+      d.stage_id             AS "stageId",
       d.owner_id             AS "ownerId",
       d.visibility_level     AS "visibilityLevel",
       d.visibility_group_id  AS "visibilityGroupId",
@@ -128,17 +131,34 @@ export async function bulkUpdateStage(
     }
 
     try {
-      const updated = await db
-        .update(deals)
-        .set({ stageId: input.toStageId, stageEnteredAt: new Date(), updatedAt: new Date() })
-        .where(
-          and(
-            eq(deals.id, dealId),
-            isNull(deals.deletedAt),
-            eq(deals.pipelineId, targetStage.pipelineId),
-          ),
-        )
-        .returning({ id: deals.id });
+      const updated = await db.transaction(async (tx) => {
+        const moved = await tx
+          .update(deals)
+          .set({ stageId: input.toStageId, stageEnteredAt: new Date(), updatedAt: new Date() })
+          .where(
+            and(
+              eq(deals.id, dealId),
+              isNull(deals.deletedAt),
+              eq(deals.pipelineId, targetStage.pipelineId),
+            ),
+          )
+          .returning({ id: deals.id });
+        if (moved.length > 0) {
+          await recordChange(
+            tx,
+            {
+              entityType: "deal",
+              entityId: dealId,
+              field: "stageId",
+              oldValue: row.stageId,
+              newValue: input.toStageId,
+              actorId: session.id,
+            },
+            signal,
+          );
+        }
+        return moved;
+      });
 
       results.push({ dealId, outcome: updated.length === 0 ? "errored" : "applied" });
     } catch {
