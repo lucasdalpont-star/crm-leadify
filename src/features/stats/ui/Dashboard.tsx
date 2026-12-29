@@ -18,6 +18,7 @@ import { ActivitiesWidget, DealPerformanceWidget, FunnelWidget, StageSumsWidget 
 const ALL_PIPELINES = "all";
 
 const ME_SCOPE: OwnerScope = { kind: "me" };
+const ALL_SCOPE: OwnerScope = { kind: "all" };
 
 interface DashboardProps {
   canViewOthers: boolean;
@@ -33,7 +34,7 @@ export function Dashboard({
   currency,
   today,
 }: DashboardProps) {
-  const [ownerScope, setOwnerScope] = useState<OwnerScope>(ME_SCOPE);
+  const [ownerScope, setOwnerScope] = useState<OwnerScope>(canViewOthers ? ALL_SCOPE : ME_SCOPE);
   const [initial] = useState(() => resolveRangePreset("this_month", new Date()));
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);

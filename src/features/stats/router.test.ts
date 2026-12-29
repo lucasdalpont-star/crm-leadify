@@ -164,7 +164,7 @@ describe("stats tRPC router", () => {
       expect(out.dealPerformance.won.count).toBe(2);
       expect(out.dealPerformance.won.value).toBe("300.00");
       expect(out.funnel).toHaveLength(1);
-      expect(out.funnel[0]?.name).toBe("Stage 1");
+      expect(out.funnel[0]?.name).toBe("Q1 / Q2");
     });
   });
 

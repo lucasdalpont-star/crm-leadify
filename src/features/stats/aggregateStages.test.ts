@@ -32,9 +32,17 @@ describe("aggregateStageConversion", () => {
     expect(out[0]?.name).toBe("Lead");
   });
 
-  test("falls back to the position when pipelines disagree on the name", () => {
+  test("shows every real name when pipelines with deals disagree", () => {
     const out = aggregateStageConversion([[row(1, "Demo", 1)], [row(1, "Trial", 1)]]);
-    expect(out[0]?.name).toBe("Stage 2");
+    expect(out[0]?.name).toBe("Demo / Trial");
+  });
+
+  test("ignores the names of pipelines that have no deals in the selection", () => {
+    const out = aggregateStageConversion([
+      [row(0, "Lead", 4), row(1, "Demo", 0)],
+      [row(0, "Entrada", 0), row(1, "Trial", 0)],
+    ]);
+    expect(out.map((r) => r.name)).toEqual(["Lead", "Demo"]);
   });
 
   test("drops days-in-stage once more than one pipeline contributes", () => {
@@ -80,9 +88,9 @@ describe("aggregateStageSums", () => {
     expect(out[0]?.total).toBe("150.50");
   });
 
-  test("falls back to the position when pipelines disagree on the name", () => {
+  test("shows every real name when pipelines disagree", () => {
     const out = aggregateStageSums([[sum(1, "Demo", 1, "1.00")], [sum(1, "Trial", 1, "1.00")]]);
-    expect(out[0]?.name).toBe("Stage 2");
+    expect(out[0]?.name).toBe("Demo / Trial");
   });
 
   test("orders positions ascending", () => {

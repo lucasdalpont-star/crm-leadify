@@ -118,9 +118,17 @@ describe("Dashboard pipeline switcher", () => {
 });
 
 describe("Dashboard owner scope", () => {
-  it("defaults to the viewer's own performance", () => {
+  it("opens on everyone for a viewer who can see the team", () => {
     useQuery.mockClear();
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);
+    expect(useQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ownerScope: { kind: "all" } }),
+    );
+  });
+
+  it("opens on their own numbers for a viewer who cannot", () => {
+    useQuery.mockClear();
+    render(<Dashboard today="2026-03-01" canViewOthers={false} currency="USD" />);
     expect(useQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ ownerScope: { kind: "me" } }),
     );
@@ -139,7 +147,7 @@ describe("Dashboard owner scope", () => {
   it("scopes the goals to the person picked, not only the stats", () => {
     goalsQuery.mockClear();
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);
-    expect(goalsQuery).toHaveBeenLastCalledWith({ on: "2026-03-01", ownerScope: { kind: "me" } });
+    expect(goalsQuery).toHaveBeenLastCalledWith({ on: "2026-03-01", ownerScope: { kind: "all" } });
     fireEvent.click(screen.getByLabelText("Owner"));
     fireEvent.click(screen.getByText("Fox Mulder"));
     expect(goalsQuery).toHaveBeenLastCalledWith({

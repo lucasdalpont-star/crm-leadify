@@ -4,23 +4,29 @@ function positionLabel(order: number): string {
   return `Stage ${order + 1}`;
 }
 
-function mergedName(names: Set<string>, order: number): string {
-  const [only] = names;
-  return names.size === 1 && only !== undefined ? only : positionLabel(order);
+function namesByOrder<T extends { order: number; name: string }>(
+  perPipeline: readonly T[][],
+  hasData: (row: T) => boolean,
+): (order: number) => string {
+  const used = perPipeline.filter((rows) => rows.some(hasData));
+  const source = used.length > 0 ? used : perPipeline;
+  return (order) => {
+    const names = source.flatMap((rows) =>
+      rows.filter((r) => r.order === order).map((r) => r.name),
+    );
+    return names.length > 0 ? [...new Set(names)].join(" / ") : positionLabel(order);
+  };
 }
 
 export function aggregateStageConversion(
   perPipeline: readonly StageConversionRow[][],
 ): StageConversionRow[] {
-  const byOrder = new Map<
-    number,
-    { reached: number; names: Set<string>; dwell: (number | null)[] }
-  >();
+  const nameAt = namesByOrder(perPipeline, (r) => r.reached > 0);
+  const byOrder = new Map<number, { reached: number; dwell: (number | null)[] }>();
   for (const rows of perPipeline) {
     for (const r of rows) {
-      const bucket = byOrder.get(r.order) ?? { reached: 0, names: new Set(), dwell: [] };
+      const bucket = byOrder.get(r.order) ?? { reached: 0, dwell: [] };
       bucket.reached += r.reached;
-      bucket.names.add(r.name);
       bucket.dwell.push(r.medianDaysInStage);
       byOrder.set(r.order, bucket);
     }
@@ -36,7 +42,7 @@ export function aggregateStageConversion(
     const dwell = bucket?.dwell ?? [];
     return {
       stageId: positionLabel(order),
-      name: mergedName(bucket?.names ?? new Set(), order),
+      name: nameAt(order),
       order,
       reached,
       conversion: base > 0 ? reached / base : 0,
@@ -46,13 +52,13 @@ export function aggregateStageConversion(
 }
 
 export function aggregateStageSums(perPipeline: readonly StageSum[][]): StageSum[] {
-  const byOrder = new Map<number, { dealCount: number; total: number; names: Set<string> }>();
+  const nameAt = namesByOrder(perPipeline, (r) => r.dealCount > 0);
+  const byOrder = new Map<number, { dealCount: number; total: number }>();
   for (const rows of perPipeline) {
     for (const r of rows) {
-      const bucket = byOrder.get(r.order) ?? { dealCount: 0, total: 0, names: new Set() };
+      const bucket = byOrder.get(r.order) ?? { dealCount: 0, total: 0 };
       bucket.dealCount += r.dealCount;
       bucket.total += Number(r.total);
-      bucket.names.add(r.name);
       byOrder.set(r.order, bucket);
     }
   }
@@ -63,7 +69,7 @@ export function aggregateStageSums(perPipeline: readonly StageSum[][]): StageSum
       const bucket = byOrder.get(order);
       return {
         stageId: positionLabel(order),
-        name: mergedName(bucket?.names ?? new Set(), order),
+        name: nameAt(order),
         order,
         dealCount: bucket?.dealCount ?? 0,
         total: (bucket?.total ?? 0).toFixed(2),
