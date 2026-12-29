@@ -26,6 +26,7 @@ import {
   listPersonWhatsAppConversations,
 } from "./dealReads";
 import { createDealFromConversation, linkWhatsAppDeal, linkWhatsAppPerson } from "./funnelLinks";
+import { openWhatsAppChat } from "./openChat";
 import {
   archiveWhatsAppConversation,
   assignWhatsAppConversation,
@@ -220,6 +221,18 @@ export function makeWhatsAppRouter(enabled: () => boolean = isWhatsAppEnabled) {
             WRITE_SIGNAL(),
           ),
         ),
+      ),
+    openChat: protectedProcedure
+      .input(
+        z.object({
+          phone: z.string().min(1).max(64),
+          personId: z.uuid(),
+          dealId: z.uuid().nullable(),
+          accountId: z.uuid().optional(),
+        }),
+      )
+      .mutation(({ ctx, input }) =>
+        guard(() => openWhatsAppChat(ctx.db, ctx.actor, input, WRITE_SIGNAL())),
       ),
     linkPerson: protectedProcedure
       .input(conversationInput.extend({ personId: z.uuid() }))

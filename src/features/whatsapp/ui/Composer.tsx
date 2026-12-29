@@ -1,7 +1,7 @@
 "use client";
 
 import { Mic, Paperclip, Send, X } from "lucide-react";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   DropdownMenu,
@@ -29,6 +29,7 @@ interface ComposerProps {
   replyTo: WhatsAppMessageRow | null;
   onCancelReply: () => void;
   onSend: (payload: SendPayload, quoted: WhatsAppQuotedMessage | null) => void;
+  focusOnMount?: boolean;
 }
 
 function quotedFrom(message: WhatsAppMessageRow): WhatsAppQuotedMessage {
@@ -50,6 +51,7 @@ export function Composer({
   replyTo,
   onCancelReply,
   onSend,
+  focusOnMount = false,
 }: ComposerProps): React.ReactNode {
   const [text, setText] = useState("");
   const [attachment, setAttachment] = useState<PendingAttachment | null>(null);
@@ -59,6 +61,10 @@ export function Composer({
   const mediaInput = useRef<HTMLInputElement | null>(null);
   const gifInput = useRef<HTMLInputElement | null>(null);
   const documentInput = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (focusOnMount) area.current?.focus();
+  }, [focusOnMount]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the box must resize whenever the controlled text changes
   useLayoutEffect(() => {

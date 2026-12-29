@@ -26,6 +26,7 @@ interface ConversationPaneProps {
   autoMarkRead?: boolean;
   initialData?: WhatsAppConversationDetail;
   className?: string;
+  focusComposer?: boolean;
 }
 
 function CannotReply({ canManage }: { canManage: boolean }): React.ReactNode {
@@ -64,6 +65,7 @@ export function ConversationPane({
   autoMarkRead = true,
   initialData,
   className,
+  focusComposer = false,
 }: ConversationPaneProps): React.ReactNode {
   const router = useRouter();
   const zone = useMountedViewerZone();
@@ -169,6 +171,7 @@ export function ConversationPane({
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
           onSend={local.send}
+          focusOnMount={focusComposer}
         />
       ) : (
         <CannotReply canManage={canManage} />

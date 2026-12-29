@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { ACTIVITY_PRIORITIES, isActivityPriorityKey } from "@/constants/activityPriorities";
 import { OwnerBadge } from "@/features/identity/OwnerBadge";
 import { CallButton } from "@/features/telephony/CallButton";
+import { WhatsAppButton } from "@/features/whatsapp/ui/WhatsAppButton";
 import { cn } from "@/lib/utils";
 import { ActivityTypeIcon } from "./ActivityTypeIcon";
 import type { ActivityTableRow } from "./activityRows";
@@ -138,7 +139,14 @@ export function ActivityRow({
               {row.personPhone}
             </a>
             {row.personId !== null && (
-              <CallButton personId={row.personId} dealId={row.dealId} phone={row.personPhone} />
+              <>
+                <CallButton personId={row.personId} dealId={row.dealId} phone={row.personPhone} />
+                <WhatsAppButton
+                  personId={row.personId}
+                  dealId={row.dealId}
+                  phone={row.personPhone}
+                />
+              </>
             )}
           </span>
         ) : (

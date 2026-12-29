@@ -169,3 +169,16 @@ export interface WhatsAppSendInput {
     name: string;
   } | null;
 }
+
+export interface OpenWhatsAppChatInput {
+  phone: string;
+  personId: string;
+  dealId: string | null;
+  accountId?: string;
+}
+
+export type OpenWhatsAppChatResult =
+  | { kind: "open"; accountId: string; conversationId: string }
+  | { kind: "choose"; accounts: { id: string; displayName: string }[] }
+  | { kind: "noAccount" }
+  | { kind: "invalidPhone" };

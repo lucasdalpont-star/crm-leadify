@@ -1,5 +1,14 @@
 export const WA_STRINGS = {
   title: "WhatsApp",
+  chatButton: {
+    label: "Whats",
+    ariaLabel: (phone: string): string => `Mandar WhatsApp para ${phone}`,
+    chooseAccount: "Enviar por qual número?",
+    noAccount:
+      "Nenhum número de WhatsApp conectado para você. Conecte em Configurações > WhatsApp ou peça acesso ao administrador.",
+    invalidPhone: "Número sem DDD ou incompleto. Corrija o telefone do contato.",
+    failed: "Não foi possível abrir a conversa.",
+  },
   inboxTitle: "Caixa de entrada",
   navLabel: "Números de WhatsApp",
   railHeading: "WhatsApp",

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/RadioGroup";
 import { MAX_EMAIL_LEN, MAX_PHONE_LEN } from "@/features/contacts/fieldBounds";
 import { CallButton } from "@/features/telephony/CallButton";
+import { WhatsAppButton } from "@/features/whatsapp/ui/WhatsAppButton";
 import type { ContactPoint } from "@/types/contactPoint";
 import { ContactPointLabelBadge } from "./ContactPointLabelBadge";
 import { LinkValue, mailtoHref, telHref } from "./contactLinks";
@@ -52,7 +53,10 @@ export function ContactPointsValue({
         >
           <LinkValue href={href(kind, point.value)}>{point.value}</LinkValue>
           {kind === "Phone" && callTarget !== undefined && (
-            <CallButton {...callTarget} phone={point.value} />
+            <>
+              <CallButton {...callTarget} phone={point.value} />
+              <WhatsAppButton {...callTarget} phone={point.value} />
+            </>
           )}
           {onLabelChange !== undefined && (
             <ContactPointLabelBadge

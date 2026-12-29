@@ -5,8 +5,7 @@ import {
   WHATSAPP_BULK_TIMEZONE,
 } from "@/constants/whatsappBulk";
 import type { Db } from "@/db/client";
-import { autoLinkConversation } from "../linking";
-import { jidFromPhone, phoneMatchTail, samePhone } from "../phone";
+import { ensureConversation, tryAutoLink } from "../conversations";
 import { type SendDeps, sendWhatsAppMessage } from "../send";
 import { decideSend, randomIntervalMs } from "./schedule";
 import { renderTemplate } from "./template";
@@ -111,40 +110,6 @@ async function isOptedOut(db: Db, key: string, signal: AbortSignal): Promise<boo
   return rows.rows.length > 0;
 }
 
-async function ensureConversation(
-  db: Db,
-  args: { accountId: string; phone: string; name: string | null },
-  signal: AbortSignal,
-): Promise<string> {
-  const tail = phoneMatchTail(args.phone);
-  const candidates = await db.execute(sql`SELECT id, contact_phone FROM whatsapp_conversations
-    WHERE account_id = ${args.accountId}::uuid AND is_group = false AND contact_phone IS NOT NULL
-      AND right(regexp_replace(contact_phone, '[^0-9]', '', 'g'), 8) = ${tail ?? ""}`);
-  signal.throwIfAborted();
-  const found = (candidates.rows as { id: string; contact_phone: string }[]).find((row) =>
-    samePhone(row.contact_phone, args.phone),
-  );
-  if (found !== undefined) return found.id;
-  const created = await db.execute(sql`INSERT INTO whatsapp_conversations
-      (account_id, remote_jid, is_group, contact_phone, contact_name)
-    VALUES (${args.accountId}::uuid, ${jidFromPhone(args.phone)}, false, ${args.phone}, ${args.name})
-    ON CONFLICT (account_id, remote_jid) DO UPDATE SET updated_at = now()
-    RETURNING id, person_id`);
-  signal.throwIfAborted();
-  const row = created.rows[0] as { id: string; person_id: string | null };
-  if (row.person_id === null) await tryAutoLink(db, row.id, signal);
-  return row.id;
-}
-
-async function tryAutoLink(db: Db, conversationId: string, signal: AbortSignal): Promise<void> {
-  try {
-    await autoLinkConversation(db, conversationId, signal);
-  } catch (e) {
-    signal.throwIfAborted();
-    console.error("[whatsapp/bulk] auto link failed:", e instanceof Error ? e.name : "unknown");
-  }
-}
-
 async function markRecipient(
   db: Db,
   id: string,
@@ -180,6 +145,7 @@ async function deliver(
     { accountId: campaign.account_id, phone: recipient.phone, name: recipient.name },
     signal,
   );
+  await tryAutoLink(db, conversationId, signal);
   const text = renderTemplate(campaign.message_template, recipient.variables);
   const sent = await sendWhatsAppMessage(
     deps.send,

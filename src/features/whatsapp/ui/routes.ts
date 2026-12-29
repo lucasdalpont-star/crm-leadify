@@ -3,6 +3,7 @@ import type { WhatsAppListView } from "../types";
 export const WA_INBOX_PATH = "/inbox/whatsapp";
 export const WA_SETTINGS_PATH = "/settings/whatsapp";
 export const WA_HISTORY_ID_PREFIX = "wa-";
+export const WA_COMPOSE_PARAM = "compose";
 
 const VIEWS: readonly WhatsAppListView[] = [
   "inbox",
@@ -30,4 +31,8 @@ export function waConversationHref(
   view: WhatsAppListView = "inbox",
 ): string {
   return `${WA_INBOX_PATH}/${accountId}/${conversationId}${viewQuery(view)}`;
+}
+
+export function waComposeHref(accountId: string, conversationId: string): string {
+  return `${waConversationHref(accountId, conversationId)}?${WA_COMPOSE_PARAM}=1`;
 }

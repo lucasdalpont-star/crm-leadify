@@ -7,6 +7,7 @@ import {
 import type { Db } from "@/db/client";
 import { isOptOutText } from "./bulk/optout";
 import { registerOptOut } from "./bulk/store";
+import { adoptJid } from "./conversations";
 import { publishWhatsAppAccountUpdated, publishWhatsAppConversationUpdated } from "./events";
 import { adoptWhatsAppName } from "./linking";
 import type { MediaJob } from "./media";
@@ -125,6 +126,12 @@ async function ingestOne(
   result: IngestResult,
   signal: AbortSignal,
 ): Promise<void> {
+  if (message.contactPhone !== null)
+    await adoptJid(
+      db,
+      { accountId: account.id, remoteJid: message.remoteJid, phone: message.contactPhone },
+      signal,
+    );
   const conversation = await upsertConversation(db, account, message, signal);
   const messageId = await insertMessage(db, conversation.id, message, signal);
   if (messageId === null) return;
