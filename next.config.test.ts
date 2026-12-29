@@ -99,6 +99,14 @@ describe("next.config security headers", () => {
     ]);
   });
 
+  it("lets the app itself use the microphone for voice notes, and nothing else", async () => {
+    for (const path of [ORDINARY_PATH, CONSENT_PATH]) {
+      expect((await headersForPath(path)).get("permissions-policy")).toEqual([
+        "camera=(), microphone=(self), geolocation=(), payment=()",
+      ]);
+    }
+  });
+
   it("does not advertise the framework version", () => {
     expect(nextConfig.poweredByHeader).toBe(false);
   });
