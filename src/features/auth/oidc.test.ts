@@ -193,6 +193,7 @@ describe("discovery and authorization url construction", () => {
       authorizationEndpoint: `${ISSUER}/api/oidc/authorization`,
       tokenEndpoint: `${ISSUER}/api/oidc/token`,
       jwksUri: `${ISSUER}/jwks.json`,
+      endSessionEndpoint: null,
     };
     const url = new URL(
       buildOidcAuthUrl({

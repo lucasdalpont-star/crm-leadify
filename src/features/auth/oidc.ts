@@ -20,6 +20,7 @@ export interface OidcProviderConfig {
   authorizationEndpoint: string;
   tokenEndpoint: string;
   jwksUri: string;
+  endSessionEndpoint: string | null;
 }
 
 export interface VerifiedOidcIdentity {
@@ -47,6 +48,7 @@ const discoverySchema = z.object({
   authorization_endpoint: z.string().url(),
   token_endpoint: z.string().url(),
   jwks_uri: z.string().url(),
+  end_session_endpoint: z.string().url().optional(),
 });
 
 const configCache = new Map<string, OidcProviderConfig>();
@@ -84,6 +86,7 @@ export async function fetchOidcConfig(
     authorizationEndpoint: parsed.data.authorization_endpoint,
     tokenEndpoint: parsed.data.token_endpoint,
     jwksUri: parsed.data.jwks_uri,
+    endSessionEndpoint: parsed.data.end_session_endpoint ?? null,
   };
   configCache.set(issuer, config);
   return ok(config);
