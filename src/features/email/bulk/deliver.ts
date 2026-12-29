@@ -163,6 +163,7 @@ export async function deliver(
       bodyHtml: composeBody(rendered.html, recipient.signatureHtml, url),
       linkPersonId: recipient.personId,
       linkDealId: recipient.dealId,
+      trackOpens: true,
     },
     signal,
   });

@@ -80,5 +80,15 @@ describe("notificationHref", () => {
       ),
     ).toBe("/inbox/t1");
     expect(notificationHref(item({ type: "email_click" }))).toBe("/inbox");
+    expect(
+      notificationHref(
+        item({
+          type: "email_open",
+          entityType: "deal",
+          entityId: "d1",
+          payload: { threadId: "t1" },
+        }),
+      ),
+    ).toBe("/deals/d1");
   });
 });

@@ -124,4 +124,14 @@ describe("Composer signature-in-body (C3)", () => {
     expect(countOccurrences(input.bodyHtml, SIGNATURE_TEXT)).toBe(1);
     expect(input.signatureId).toBeUndefined();
   });
+
+  it("tracks opens unless the sender turns it off", async () => {
+    render(
+      <Composer accountId="a1" context={{ kind: "deal", dealId: "d1", defaultTo: "x@x.com" }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^(send|enviar)$/i }));
+
+    await waitFor(() => expect(sendEmailMock).toHaveBeenCalledTimes(1));
+    expect((sendEmailMock.mock.calls[0]![1] as { trackOpens: boolean }).trackOpens).toBe(true);
+  });
 });

@@ -6,6 +6,7 @@ import { err, ok, type Result } from "@/types/result";
 import { attachmentsForMessages } from "./attachmentReads";
 import type { ThreadMessage } from "./emailReads";
 import { canSeeEmail } from "./emailVisibility";
+import { withoutOwnPixel } from "./ownPixel";
 import { plainTextToSafeHtml } from "./plainText";
 import { sanitizeInboundHtml } from "./sanitizeHtml";
 import { trackingForMessages } from "./trackingReads";
@@ -92,11 +93,13 @@ export async function getMessage(
     toEmails: asStringArray(row.to_emails),
     ccEmails: asStringArray(row.cc_emails),
     subject: row.subject,
-    bodyHtml: sanitizeInboundHtml(
-      row.body_html !== null && row.body_html.trim() !== ""
-        ? row.body_html
-        : plainTextToSafeHtml(row.body_text ?? ""),
-      { allowRemote: args.allowRemote },
+    bodyHtml: withoutOwnPixel(
+      sanitizeInboundHtml(
+        row.body_html !== null && row.body_html.trim() !== ""
+          ? row.body_html
+          : plainTextToSafeHtml(row.body_text ?? ""),
+        { allowRemote: args.allowRemote },
+      ),
     ),
     sentAt: row.sent_at,
     attachments: attachments.get(row.id) ?? [],

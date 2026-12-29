@@ -6,6 +6,7 @@ import { err, ok, type Result } from "@/types/result";
 import { type AttachmentMeta, attachmentsForMessages } from "./attachmentReads";
 import { canSeeEmail } from "./emailVisibility";
 import { canUseMailbox } from "./mailboxAccess";
+import { withoutOwnPixel } from "./ownPixel";
 import { plainTextToSafeHtml } from "./plainText";
 import { capabilitiesFor } from "./provider/capabilities";
 import type { MailProviderCapabilities } from "./provider/types";
@@ -105,11 +106,13 @@ export async function getThread(
     toEmails: asStringArray(m.to_emails),
     ccEmails: asStringArray(m.cc_emails),
     subject: m.subject,
-    bodyHtml: sanitizeInboundHtml(
-      m.body_html !== null && m.body_html.trim() !== ""
-        ? m.body_html
-        : plainTextToSafeHtml(m.body_text ?? ""),
-      { allowRemote: args.allowRemote },
+    bodyHtml: withoutOwnPixel(
+      sanitizeInboundHtml(
+        m.body_html !== null && m.body_html.trim() !== ""
+          ? m.body_html
+          : plainTextToSafeHtml(m.body_text ?? ""),
+        { allowRemote: args.allowRemote },
+      ),
     ),
     sentAt: m.sent_at,
     attachments: attachmentsByMessage.get(m.id) ?? [],

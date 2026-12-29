@@ -21,7 +21,9 @@ function threadHref(item: NotificationFeedItem): string | null {
 }
 
 export function notificationHref(item: NotificationFeedItem): string {
-  if (item.type === "email_open" || item.type === "email_click") {
+  const opensThread =
+    item.type === "email_click" || (item.type === "email_open" && item.entityType !== "deal");
+  if (opensThread) {
     return threadHref(item) ?? FALLBACK[item.type];
   }
   return entityHref(item.entityType, item.entityId) ?? FALLBACK[item.type];

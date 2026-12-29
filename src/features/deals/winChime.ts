@@ -4,7 +4,7 @@ const PING_DURATION = 0.16;
 
 type AudioContextCtor = new () => AudioContext;
 
-function resolveAudioContextCtor(): AudioContextCtor | undefined {
+export function resolveAudioContextCtor(): AudioContextCtor | undefined {
   const w = globalThis as {
     AudioContext?: AudioContextCtor;
     webkitAudioContext?: AudioContextCtor;

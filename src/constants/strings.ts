@@ -120,6 +120,12 @@ export const STRINGS = {
       deal_email_received_fallback: "em um negócio",
       fallback: "Notificação",
     },
+    openAlert: {
+      title: "E-mail aberto",
+      openedSuffix: "abriu o e-mail",
+      openDeal: "Abrir negócio",
+      openThread: "Abrir conversa",
+    },
     preferences: {
       pageTitle: "Preferências de notificação",
       loading: "Carregando preferências...",

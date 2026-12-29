@@ -214,6 +214,7 @@ describe("envio de e-mail em lotes", () => {
       expect(w.fake.sent).toHaveLength(1);
       expect(w.fake.sent[0]?.listUnsubscribeUrl).toContain("/descadastro/");
       expect(w.fake.sent[0]?.html).toContain("Descadastrar");
+      expect(w.fake.sent[0]?.html).toContain("/t/open/");
       expect(w.fake.sent[0]?.subject).toBe("Oi Pessoa 0");
       await w.tick();
       await w.tick();

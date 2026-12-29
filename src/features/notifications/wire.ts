@@ -237,10 +237,9 @@ export async function notifyDealEmailReceived(
   }
 }
 
-export async function notifyEmailEvent(
+export async function notifyEmailClicked(
   db: Db,
   args: {
-    kind: "email_open" | "email_click";
     mailboxOwnerId: string;
     threadId: string;
     messageId: string;
@@ -252,7 +251,7 @@ export async function notifyEmailEvent(
     db,
     {
       recipientId: args.mailboxOwnerId,
-      type: args.kind satisfies NotificationType,
+      type: "email_click" satisfies NotificationType,
       entityType: "email_message",
       entityId: args.messageId,
       actorId: null,

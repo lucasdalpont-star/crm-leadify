@@ -3,6 +3,7 @@
 import type { NotificationType } from "@/constants/notificationTypes";
 import { STRINGS } from "@/constants/strings";
 import type { NotificationFeedItem } from "@/types/notification";
+import { openedText } from "./openedText";
 
 const L = STRINGS.notifications.labels;
 
@@ -19,7 +20,7 @@ const LABEL: Record<NotificationType, (p: Record<string, unknown>) => string> = 
   activity_reminder: (p) => `${L.activity_reminder}: ${toStr(p.subject)}`,
   deal_followed_update: (p) =>
     `${L.deal_followed_update}: ${toStr(p.changeSummary) || L.deal_followed_update_fallback}`,
-  email_open: () => L.email_open,
+  email_open: (p) => openedText(p),
   email_click: () => L.email_click,
   deal_won: () => L.deal_won,
   deal_lost: () => L.deal_lost,

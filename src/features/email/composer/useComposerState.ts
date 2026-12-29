@@ -32,7 +32,7 @@ export function useComposerState({
   const [bccList, setBccList] = useState<string[]>([]);
   const [subject, setSubject] = useState(draft?.subject ?? prefill?.subject ?? "");
   const [body, setBody] = useState(draft?.bodyHtml ?? prefill?.bodyHtml ?? "");
-  const [trackOpens, setTrackOpens] = useState(false);
+  const [trackOpens, setTrackOpens] = useState(true);
   const [trackLinks, setTrackLinks] = useState(false);
   const [visibility, setVisibility] = useState<EmailVisibility>(draft?.visibility ?? "shared");
   const [addAsActivity, setAddAsActivity] = useState(false);
@@ -62,7 +62,7 @@ export function useComposerState({
     setBccList([]);
     setSubject("");
     resetSignature();
-    setTrackOpens(false);
+    setTrackOpens(true);
     setTrackLinks(false);
     setVisibility("shared");
     setAddAsActivity(false);
