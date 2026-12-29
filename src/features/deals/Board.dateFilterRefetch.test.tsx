@@ -98,12 +98,10 @@ function renderBoard(conditions: BoardViewState["conditions"], qc = freshClient(
 }
 
 describe("board restored with a persisted filter", () => {
-  test("refetches on mount with the browser zone when the filter has a date condition", async () => {
+  test("refetches on mount, leaving the zone to the server, when the filter has a date condition", async () => {
     renderBoard({ conditions: [{ field: "nextActivityAt", op: "eq", value: "today" }] });
     await waitFor(() => expect(boardQuery).toHaveBeenCalled());
-    expect(boardQuery).toHaveBeenCalledWith(
-      expect.objectContaining({ pipelineId: PIPE, timeZone: expect.any(String) }),
-    );
+    expect(boardQuery).toHaveBeenCalledWith(expect.objectContaining({ pipelineId: PIPE }));
   });
 
   test("keeps the server-rendered cards without a refetch for a non-date filter", async () => {

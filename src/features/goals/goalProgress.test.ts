@@ -77,6 +77,39 @@ describe("goalProgress", () => {
     expect(p?.attainment).toBeCloseTo(0.5, 5);
   });
 
+  it("closes the month at midnight in São Paulo", async () => {
+    const user = await seedUser(h, { isAdmin: true });
+    const { pipeline, stages } = await seedPipeline(h);
+    const stage = stages[0];
+    if (stage === undefined) throw new Error("no stage");
+    for (const [value, wonAt] of [
+      ["1.00", "2026-03-01T02:00:00Z"],
+      ["20.00", "2026-04-01T02:00:00Z"],
+    ] as const) {
+      await seedDeal(h, {
+        title: `edge ${value}`,
+        status: "won",
+        value,
+        pipelineId: pipeline.id,
+        stageId: stage.id,
+        ownerId: user.id,
+        visibilityLevel: "all",
+        wonTime: new Date(wonAt),
+      });
+    }
+    const goal = await seedGoal({ pipelineId: pipeline.id });
+
+    const p = await goalProgress(
+      h.db,
+      toActor(user),
+      goal,
+      "2026-03-31",
+      ALL_SCOPE,
+      new AbortController().signal,
+    );
+    expect(Number(p?.actual)).toBe(20);
+  });
+
   it("counts only the named user's deals for a user goal", async () => {
     const alice = await seedUser(h, { isAdmin: true });
     const bob = await seedUser(h, { isAdmin: true });

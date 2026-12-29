@@ -26,15 +26,15 @@ describe("formatDue", () => {
     );
   });
 
-  it("falls back to UTC when the stored timezone is not a real zone", () => {
-    expect(formatDue(new Date("2026-12-08T14:00:00Z"), false, "Not/AZone")).toBe(
-      "Tue, Dec 8, 2026, 2:00 PM (UTC)",
+  it("falls back to São Paulo when the stored timezone is not a real zone", () => {
+    expect(formatDue(new Date("2026-12-08T14:00:00Z"), false, "Not/AZone")).toMatch(
+      /11:00 \(America\/Sao_Paulo\)$/,
     );
   });
 
-  it("falls back to UTC when the recipient has no timezone", () => {
-    expect(formatDue(new Date("2026-12-08T14:00:00Z"), false, null)).toBe(
-      "Tue, Dec 8, 2026, 2:00 PM (UTC)",
+  it("falls back to São Paulo when the recipient has no timezone", () => {
+    expect(formatDue(new Date("2026-12-08T14:00:00Z"), false, null)).toMatch(
+      /11:00 \(America\/Sao_Paulo\)$/,
     );
   });
 });

@@ -28,6 +28,7 @@ interface ProfileClientProps {
 }
 
 const TIMEZONES = [
+  "America/Sao_Paulo",
   "UTC",
   "America/New_York",
   "America/Chicago",

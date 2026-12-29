@@ -41,7 +41,7 @@ vi.mock("@/features/identity/avatar/AvatarUpload", () => ({
 
 import { ProfileClient } from "./ProfileClient";
 
-const TIMEZONE_CHOICE = "America/New_York";
+const TIMEZONE_CHOICE = "America/Sao_Paulo";
 
 describe("ProfileClient", () => {
   it("timezone is a branded Select that emits the picked value", () => {

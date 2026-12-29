@@ -59,11 +59,11 @@ describe("ActivitiesTable opened from a dashboard tile", () => {
     });
   });
 
-  it("sends the browser zone so completed dates are the viewer's local days", () => {
+  it("leaves the timezone to the server, not to the browser", () => {
     useQuery.mockReturnValue({ data: [] });
     render(<ActivitiesTable currentUserId="me" initialFilter={SEED} pipelineName="Sales" />);
     expect(useQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      expect.not.objectContaining({ timeZone: expect.anything() }),
       expect.anything(),
     );
   });

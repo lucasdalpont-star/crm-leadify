@@ -8,7 +8,6 @@ import { RENDER_WINDOW_STEP, useRenderWindow } from "@/components/data-table/use
 import { useRowSelection } from "@/components/data-table/useRowSelection";
 import { useRecordPreview } from "@/features/navigation/recordPreviewStore";
 import { useRowCursor } from "@/features/shortcuts/useRowCursor";
-import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
 import { useBrowserZone } from "@/lib/useBrowserZone";
 import { ActivitiesFilters } from "./ActivitiesFilters";
@@ -52,7 +51,7 @@ export function ActivitiesTable({
   const browserZone = useBrowserZone();
   const setPreview = useRecordPreview((s) => s.setPreview);
   const rowsQ = trpc.activities.listRows.useQuery(
-    { ...filter, sort: effective, timeZone: browserTimeZone() },
+    { ...filter, sort: effective },
     { enabled: ready },
   );
   const typesQ = trpc.activities.listTypes.useQuery();

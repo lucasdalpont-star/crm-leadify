@@ -50,7 +50,7 @@ export const SETTINGS_STRINGS = {
   name: "Nome",
   email: "E-mail",
   timezone: "Fuso horário",
-  timezoneNone: "Usar o padrão do navegador",
+  timezoneNone: "Padrão do CRM (America/Sao_Paulo)",
   density: "Densidade da interface",
   comfortable: "Confortável",
   compact: "Compacta",

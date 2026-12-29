@@ -1,6 +1,5 @@
 import type { CustomFieldRefLabels } from "@/features/custom-fields/refLabelsContext";
 import type { FilterDefinition } from "@/features/saved-filters/schemas";
-import { browserTimeZone } from "@/lib/browserTimeZone";
 import type { trpc } from "@/lib/trpc-client";
 import type { DealListRow } from "./DealList";
 
@@ -27,7 +26,6 @@ export async function fetchDealListRows(
     limit: 500,
     archived: args.archived ? true : undefined,
     definition: args.definition,
-    timeZone: browserTimeZone(),
   });
   return {
     rows: res.rows.map((r) => ({ ...r, updatedAt: r.updatedAt.toISOString() })),

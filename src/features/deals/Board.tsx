@@ -18,7 +18,6 @@ import { capture, currentRoute } from "@/features/observability/capture";
 import { EVENTS } from "@/features/observability/events";
 import { hasDateCondition } from "@/features/saved-filters/filterFields";
 import type { FilterDefinition } from "@/features/saved-filters/schemas";
-import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
 import { BoardEmpty } from "./BoardEmpty";
 import { BoardHeader } from "./BoardHeader";
@@ -66,7 +65,6 @@ export function Board(props: BoardProps): React.ReactNode {
       utils.client.deal.board.query({
         pipelineId,
         definition: activeDefinition,
-        timeZone: browserTimeZone(),
       }),
     initialData: { cards },
     initialDataUpdatedAt: hasDateCondition(activeDefinition) ? 0 : undefined,

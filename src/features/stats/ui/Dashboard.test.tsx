@@ -62,10 +62,10 @@ describe("Dashboard heading", () => {
 });
 
 describe("Dashboard timezone", () => {
-  it("sends the browser zone so the server can count the viewer's local days", () => {
+  it("leaves the timezone to the server, not to the browser", () => {
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);
     expect(useQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      expect.not.objectContaining({ timeZone: expect.anything() }),
     );
   });
 });

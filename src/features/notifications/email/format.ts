@@ -1,17 +1,17 @@
 import { NOTIFICATION_EMAIL } from "@/constants/notificationEmailStrings";
+import { DEFAULT_TIME_ZONE } from "@/constants/timeZone";
 
-const FALLBACK_TIME_ZONE = "UTC";
 const EXCERPT_MAX_CHARS = 280;
 const ELLIPSIS = "…";
 const MENTION_TOKEN_RE = /@\[([^\]]{1,80})\]\([0-9a-fA-F-]{36}\)/g;
 
 function resolveTimeZone(timeZone: string | null): string {
-  if (timeZone === null || timeZone.trim() === "") return FALLBACK_TIME_ZONE;
+  if (timeZone === null || timeZone.trim() === "") return DEFAULT_TIME_ZONE;
   try {
     new Intl.DateTimeFormat("pt-BR", { timeZone });
     return timeZone;
   } catch {
-    return FALLBACK_TIME_ZONE;
+    return DEFAULT_TIME_ZONE;
   }
 }
 

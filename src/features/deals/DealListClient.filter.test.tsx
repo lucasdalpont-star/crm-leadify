@@ -105,7 +105,7 @@ describe("DealListClient shares the persisted board view", () => {
     expect(listQueryMock).not.toHaveBeenCalled();
   });
 
-  it("refetches a stored date filter with the browser zone instead of trusting the server zone", async () => {
+  it("refetches a stored date filter without sending the browser zone", async () => {
     listQueryMock.mockResolvedValue({ rows: [], total: 0, totalValue: "0" });
     renderClient({
       total: 0,
@@ -121,7 +121,7 @@ describe("DealListClient shares the persisted board view", () => {
 
     await waitFor(() =>
       expect(listQueryMock).toHaveBeenCalledWith(
-        expect.objectContaining({ timeZone: expect.any(String) }),
+        expect.not.objectContaining({ timeZone: expect.anything() }),
       ),
     );
   });

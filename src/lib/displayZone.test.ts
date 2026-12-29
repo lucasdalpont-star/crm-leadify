@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveDisplayZone } from "./displayZone";
-import { FALLBACK_ZONE, resolveTimeZone } from "./localDayRange";
+import { resolveTimeZone } from "./localDayRange";
 
 const RealDateTimeFormat = Intl.DateTimeFormat;
 
@@ -30,13 +30,13 @@ describe("resolveDisplayZone", () => {
   });
 
   it("falls back for an id the platform rejects", () => {
-    expect(resolveDisplayZone("Mars/Olympus_Mons")).toBe(FALLBACK_ZONE);
+    expect(resolveDisplayZone("Mars/Olympus_Mons")).toBe("America/Sao_Paulo");
   });
 
   it("falls back for empty, null and undefined", () => {
-    expect(resolveDisplayZone("")).toBe(FALLBACK_ZONE);
-    expect(resolveDisplayZone(null)).toBe(FALLBACK_ZONE);
-    expect(resolveDisplayZone(undefined)).toBe(FALLBACK_ZONE);
+    expect(resolveDisplayZone("")).toBe("America/Sao_Paulo");
+    expect(resolveDisplayZone(null)).toBe("America/Sao_Paulo");
+    expect(resolveDisplayZone(undefined)).toBe("America/Sao_Paulo");
   });
 });
 

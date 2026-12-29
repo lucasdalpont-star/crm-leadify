@@ -6,7 +6,6 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { resolveRangePreset, type YmdRange } from "@/components/ui/rangePresets";
 import { Select } from "@/components/ui/Select";
 import { STRINGS } from "@/constants/strings";
-import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
 import type { OwnerScope } from "@/types/stats";
 import { ActivityTypesWidget, LostReasonsWidget } from "./Breakdowns";
@@ -61,7 +60,6 @@ export function Dashboard({
     ownerScope,
     from,
     to,
-    timeZone: browserTimeZone(),
   });
 
   const result = !data.isLoading && !data.isError ? data.data : undefined;

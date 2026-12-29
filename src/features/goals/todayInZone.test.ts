@@ -14,11 +14,12 @@ describe("todayInZone", () => {
     expect(todayInZone("UTC", new Date("2026-03-02T04:00:00Z"))).toBe("2026-03-02");
   });
 
-  test("falls back to UTC when no zone is set", () => {
-    expect(todayInZone(null, new Date("2026-03-02T04:00:00Z"))).toBe("2026-03-02");
+  test("uses São Paulo when no zone is set", () => {
+    expect(todayInZone(null, new Date("2026-03-02T02:00:00Z"))).toBe("2026-03-01");
+    expect(todayInZone("", new Date("2026-03-02T02:00:00Z"))).toBe("2026-03-01");
   });
 
-  test("falls back to UTC when the zone is not a real one", () => {
-    expect(todayInZone("Mars/Olympus_Mons", new Date("2026-03-02T04:00:00Z"))).toBe("2026-03-02");
+  test("uses São Paulo when the zone is not a real one", () => {
+    expect(todayInZone("Mars/Olympus_Mons", new Date("2026-03-02T02:00:00Z"))).toBe("2026-03-01");
   });
 });

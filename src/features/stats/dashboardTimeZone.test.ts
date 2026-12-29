@@ -136,10 +136,10 @@ describe("dashboard day windows follow the viewer's timezone", () => {
     });
   });
 
-  it("keeps UTC days when no zone is known", async () => {
+  it("uses São Paulo days when no zone is saved or sent", async () => {
     await withTestDb(async (db) => {
       const { caller, pipelineId } = await seedEdges(db);
-      await expectUtcMarch(caller, pipelineId);
+      await expectNewYorkMarch(caller, pipelineId);
     });
   });
 

@@ -3,8 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it } from "vitest";
-import { browserTimeZone } from "./browserTimeZone";
-import { resolveDisplayZone } from "./displayZone";
 import { useViewerZone, ViewerTimeZoneProvider } from "./useViewerZone";
 
 afterEach(cleanup);
@@ -14,8 +12,8 @@ function Probe(): React.ReactNode {
   return <span data-testid="zone">{zone ?? "none"}</span>;
 }
 
-it("has no zone to offer during server rendering when the viewer uses the browser default", () => {
-  expect(renderToStaticMarkup(<Probe />)).toBe('<span data-testid="zone">none</span>');
+it("offers São Paulo during server rendering when nothing is stored", () => {
+  expect(renderToStaticMarkup(<Probe />)).toBe('<span data-testid="zone">America/Sao_Paulo</span>');
 });
 
 it("uses a stored zone during server rendering, so both sides agree", () => {
@@ -27,9 +25,9 @@ it("uses a stored zone during server rendering, so both sides agree", () => {
   expect(markup).toBe('<span data-testid="zone">Europe/Rome</span>');
 });
 
-it("resolves the browser zone once mounted when nothing is stored", () => {
+it("keeps São Paulo once mounted, whatever the browser zone", () => {
   render(<Probe />);
-  expect(screen.getByTestId("zone")).toHaveTextContent(resolveDisplayZone(browserTimeZone()));
+  expect(screen.getByTestId("zone")).toHaveTextContent("America/Sao_Paulo");
 });
 
 it("prefers the stored zone over the browser zone", () => {
@@ -47,7 +45,7 @@ it("falls back deterministically for a stored zone the platform does not know", 
       <Probe />
     </ViewerTimeZoneProvider>,
   );
-  expect(screen.getByTestId("zone")).toHaveTextContent("UTC");
+  expect(screen.getByTestId("zone")).toHaveTextContent("America/Sao_Paulo");
 });
 
 it("treats an empty stored value as absent", () => {
@@ -56,5 +54,5 @@ it("treats an empty stored value as absent", () => {
       <Probe />
     </ViewerTimeZoneProvider>,
   );
-  expect(screen.getByTestId("zone")).toHaveTextContent(resolveDisplayZone(browserTimeZone()));
+  expect(screen.getByTestId("zone")).toHaveTextContent("America/Sao_Paulo");
 });

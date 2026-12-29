@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
+import { DEFAULT_TIME_ZONE } from "@/constants/timeZone";
 import type { Db } from "@/db/client";
 import type { Goal } from "@/db/schema/goals";
 import { dealVisibilityClause } from "@/features/deals/visibility";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { activityVisibilityPredicate } from "@/features/stats/activityVisibilitySql";
+import { endOfLocalDay, startOfLocalDay } from "@/lib/localDayRange";
 import type { OwnerScope } from "@/types/stats";
 import type { GoalPeriod } from "./goalPeriod";
 import {
@@ -29,8 +31,8 @@ async function dealTotals(
   scope: OwnerScope,
   signal: AbortSignal,
 ): Promise<Totals> {
-  const from = sql`${period.start}::date`;
-  const toExclusive = sql`${period.end}::date + INTERVAL '1 day'`;
+  const from = startOfLocalDay(period.start, DEFAULT_TIME_ZONE);
+  const toExclusive = endOfLocalDay(period.end, DEFAULT_TIME_ZONE);
   const { at, state } = dealEvent(goal);
   const windowClause = sql`${state} ${at} >= ${from} AND ${at} < ${toExclusive}`;
 
@@ -61,8 +63,8 @@ async function activityTotals(
   scope: OwnerScope,
   signal: AbortSignal,
 ): Promise<Totals> {
-  const from = sql`${period.start}::date`;
-  const toExclusive = sql`${period.end}::date + INTERVAL '1 day'`;
+  const from = startOfLocalDay(period.start, DEFAULT_TIME_ZONE);
+  const toExclusive = endOfLocalDay(period.end, DEFAULT_TIME_ZONE);
   const { at, state } = activityEvent(goal);
   const windowClause = sql`${state} ${at} >= ${from} AND ${at} < ${toExclusive}`;
   const dealPipelineClause =

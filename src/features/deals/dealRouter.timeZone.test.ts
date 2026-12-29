@@ -41,7 +41,7 @@ function onDay(day: string) {
 }
 
 describe("deal.board date conditions and the viewer's zone", () => {
-  it("uses the browser zone sent with the request when no preference is set", async () => {
+  it("uses the zone sent with the request, and São Paulo when none is, with no preference", async () => {
     await withTestDb(async (db) => {
       const { pipelineId, caller } = await seedBoard(db);
       const local = await caller.deal.board({
@@ -50,8 +50,14 @@ describe("deal.board date conditions and the viewer's zone", () => {
         timeZone: NY,
       });
       expect(local.cards.map((c) => c.title)).toEqual(["evening call"]);
-      const utc = await caller.deal.board({ pipelineId, definition: onDay("2026-09-02") });
+      const utc = await caller.deal.board({
+        pipelineId,
+        definition: onDay("2026-09-02"),
+        timeZone: "UTC",
+      });
       expect(utc.cards).toEqual([]);
+      const fallback = await caller.deal.board({ pipelineId, definition: onDay("2026-09-02") });
+      expect(fallback.cards.map((c) => c.title)).toEqual(["evening call"]);
     });
   });
 

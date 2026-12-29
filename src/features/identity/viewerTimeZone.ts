@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE } from "@/constants/timeZone";
 import type { Db } from "@/db/client";
 import { sqlTimeZone } from "@/lib/sqlTimeZone";
 import { getPreferences } from "./preferencesRepo";
@@ -9,5 +10,5 @@ export async function viewerTimeZone(
   signal: AbortSignal,
 ): Promise<string> {
   const saved = (await getPreferences(db, userId, signal)).timezone;
-  return sqlTimeZone(db, saved ?? requestZone, signal);
+  return sqlTimeZone(db, saved || requestZone || DEFAULT_TIME_ZONE, signal);
 }
