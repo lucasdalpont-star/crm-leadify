@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { AppError, ERROR_IDS, type ErrorId } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
+import { toApiTime } from "./apiTime";
 import {
   API4COM_BASE_URL,
   API4COM_CALL_TIMEOUT_MS,
@@ -196,7 +197,7 @@ export function listCalls(
   signal: AbortSignal,
 ) {
   const filter = {
-    where: { started_at: { gte: input.since.toISOString() } },
+    where: { started_at: { gte: toApiTime(input.since) } },
     order: "started_at DESC",
     limit: CALL_SYNC_PAGE_SIZE,
   };

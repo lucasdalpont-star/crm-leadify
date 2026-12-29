@@ -26,6 +26,8 @@ afterEach(() => {
 const signal = (): AbortSignal => new AbortController().signal;
 const HOUR = 3_600_000;
 const ago = (ms: number): Date => new Date(Date.now() - ms);
+const apiTime = (at: Date): string => new Date(at.getTime() - 3 * HOUR).toISOString();
+const realTime = (raw: string): string => new Date(Date.parse(raw) + 3 * HOUR).toISOString();
 
 async function connect(extension = "1012", connectedAt = ago(48 * HOUR)) {
   const user = await seedUser(ctx.db);
@@ -48,8 +50,8 @@ function outbound(extra: Record<string, unknown> = {}) {
   return {
     id: crypto.randomUUID(),
     call_type: "outbound",
-    started_at: ago(HOUR).toISOString(),
-    ended_at: ago(HOUR - 90_000).toISOString(),
+    started_at: apiTime(ago(HOUR)),
+    ended_at: apiTime(ago(HOUR - 90_000)),
     from: "1012",
     to: "5511987654321",
     duration: 90,
@@ -150,8 +152,8 @@ describe("importing calls made or received in the Webphone", () => {
       durationMinutes: 2,
       subject: "Ligação feita para Ana Souza (Atendida)",
     });
-    expect(rows[0]?.doneAt?.toISOString()).toBe(call.ended_at);
-    expect(rows[0]?.dueAt?.toISOString()).toBe(call.started_at);
+    expect(rows[0]?.doneAt?.toISOString()).toBe(realTime(call.ended_at));
+    expect(rows[0]?.dueAt?.toISOString()).toBe(realTime(call.started_at));
     expect(rows[0]?.note).toContain("Feita");
     expect(rows[0]?.note).toContain("1 min 30 s");
     expect(rows[0]?.note).toContain("abc.mp3");
@@ -209,7 +211,7 @@ describe("importing calls made or received in the Webphone", () => {
     fakeCalls([
       [
         outbound({ from: "1013" }),
-        outbound({ started_at: ago(3 * HOUR).toISOString() }),
+        outbound({ started_at: apiTime(ago(3 * HOUR)) }),
         outbound({ ended_at: null, hangup_cause: null }),
         outbound({ call_type: "inbound", from: "5521977776666", to: "1013" }),
         { garbage: true },
@@ -235,7 +237,7 @@ describe("importing calls made or received in the Webphone", () => {
     expect(await activitiesOf(user.id)).toHaveLength(2);
     const url = new URL(f.mock.calls[0]![0]);
     expect(JSON.parse(url.searchParams.get("filter")!)).toEqual({
-      where: { started_at: { gte: connectedAt.toISOString() } },
+      where: { started_at: { gte: apiTime(connectedAt) } },
       order: "started_at DESC",
       limit: 100,
     });
