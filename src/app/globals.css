@@ -274,6 +274,21 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
+.wa-wallpaper {
+  background-color: #efeae2;
+  background-image: url("/whatsapp-wallpaper-light.svg");
+}
+.dark .wa-wallpaper {
+  background-color: #0b141a;
+  background-image: url("/whatsapp-wallpaper-dark.svg");
+}
+.wa-bubble-in {
+  background-color: hsl(var(--card));
+}
+.dark .wa-bubble-in {
+  background-color: #202c33;
+}
+
 /*
  * Board stage funnel, night only. boardStageHeader.tint() paints the stage hue at 0.18, which
  * reads over white and nearly disappears over the dark lane. Re-laying the element's own fill

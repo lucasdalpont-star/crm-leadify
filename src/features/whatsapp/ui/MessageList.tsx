@@ -73,7 +73,10 @@ export function MessageList(props: MessageListProps): React.ReactNode {
     <div
       ref={scroller}
       onScroll={onScroll}
-      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", props.className)}
+      className={cn(
+        "wa-wallpaper min-h-0 flex-1 overflow-y-auto overscroll-contain",
+        props.className,
+      )}
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-1 p-3">
         {canLoadOlder && (
@@ -89,7 +92,9 @@ export function MessageList(props: MessageListProps): React.ReactNode {
           </p>
         )}
         {messages.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">{WA_STRINGS.noMessages}</p>
+          <p className="mx-auto my-8 rounded-full bg-card/95 px-4 py-1 text-center text-sm text-muted-foreground shadow-sm">
+            {WA_STRINGS.noMessages}
+          </p>
         )}
         <ol aria-label={WA_STRINGS.messages} className="flex flex-col gap-1">
           {groups.map((group) => (

@@ -159,7 +159,9 @@ export function MessageBubble(props: MessageBubbleProps): React.ReactNode {
             "min-w-0 rounded-lg px-3 py-2 text-sm",
             isSticker && "bg-transparent px-0 py-0",
             !isSticker &&
-              (outbound ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"),
+              (outbound
+                ? "bg-primary text-primary-foreground"
+                : "wa-bubble-in text-foreground shadow-sm"),
             failed && "ring-1 ring-destructive",
           )}
         >
